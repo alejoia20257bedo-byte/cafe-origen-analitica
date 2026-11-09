@@ -36,3 +36,76 @@ Este documento registra el análisis exploratorio inicial sobre la muestra de 12
 * **Evidencia:**
   * Registro `id: 8` -> Cliente `C06`, producto `Origen Huila 500 g`, `cantidad: 0`, `precio: 42000`.
 *
+
+
+
+
+
+Bitácora de Análisis y Métricas — Café Origen1. Pseudocódigo de Indicadores1.1 valorVenta(venta)Objetivo: Calcular el valor monetario total de un registro individual de venta.Entradas: Objeto venta con propiedades cantidad y precio.Lógica:Si venta no existe o no tiene datos válidos, retornar 0.Multiplicar venta.cantidad por venta.precio.Retornar el resultado de la multiplicación.1.2 totalVendido(ventas)Patrón: Acumulador numérico.Colección a recorrer: Lista ventas.Inicialización: total = 0.Pseudocódigo:PlaintextINICIO totalVendido(ventas)
+    total = 0
+    PARA CADA venta EN ventas:
+        subtotal = valorVenta(venta)
+        total = total + subtotal
+    FIN PARA
+    RETORNAR total
+FIN
+1.3 unidadesVendidas(ventas)Patrón: Acumulador de cantidades.Colección a recorrer: Lista ventas.Inicialización: totalUnidades = 0.Pseudocódigo:PlaintextINICIO unidadesVendidas(ventas)
+    totalUnidades = 0
+    PARA CADA venta EN ventas:
+        totalUnidades = totalUnidades + venta.cantidad
+    FIN PARA
+    RETORNAR totalUnidades
+FIN
+1.4 ventaMayor(ventas)Patrón: Búsqueda de máximo (tracking de registro completo).Colección a recorrer: Lista ventas.Inicialización: mayorRegistro = null.Pseudocódigo:PlaintextINICIO ventaMayor(ventas)
+    SI ventas está vacío:
+        RETORNAR null
+    FIN SI
+
+    mayorRegistro = primer elemento de ventas
+    mayorMonto = valorVenta(mayorRegistro)
+
+    PARA CADA venta EN ventas:
+        montoActual = valorVenta(venta)
+        SI montoActual > mayorMonto ENTONCES:
+            mayorMonto = montoActual
+            mayorRegistro = venta
+        FIN SI
+    FIN PARA
+
+    RETORNAR mayorRegistro
+FIN
+1.5 ticketPromedio(ventas)Patrones: Acumulador de monto válido + Contador de transacciones válidas.Colección a recorrer: Lista ventas.Inicialización: montoValido = 0, conteoValido = 0.Condición de filtrado: venta.cantidad > 0.Pseudocódigo:PlaintextINICIO ticketPromedio(ventas)
+    montoValido = 0
+    conteoValido = 0
+
+    PARA CADA venta EN ventas:
+        SI venta.cantidad > 0 ENTONCES:
+            montoValido = montoValido + valorVenta(venta)
+            conteoValido = conteoValido + 1
+        FIN SI
+    FIN PARA
+
+    SI conteoValido ES IGUAL A 0 ENTONCES:
+        RETORNAR 0
+    FIN SI
+
+    RETORNAR montoValido / conteoValido
+FIN
+1.6 ventasPorCiudad(ventas, ciudadBuscada)Patrón: Acumulador condicional con normalización de cadenas.Colección a recorrer: Lista ventas.Inicialización: totalCiudad = 0, objetivoNormalizado = ciudadBuscada sin espacios a los extremos y en minúsculas.Condición: Coincidencia exacta tras normalizar con trim() y toLowerCase().Pseudocódigo:PlaintextINICIO ventasPorCiudad(ventas, ciudadBuscada)
+    SI ciudadBuscada no está definida:
+        RETORNAR 0
+    FIN SI
+
+    ciudadNormalizada = ciudadBuscada.trim().toLowerCase()
+    totalCiudad = 0
+
+    PARA CADA venta EN ventas:
+        ciudadVenta = venta.ciudad.trim().toLowerCase()
+        SI ciudadVenta ES IGUAL A ciudadNormalizada ENTONCES:
+            totalCiudad = totalCiudad + valorVenta(venta)
+        FIN SI
+    FIN PARA
+
+    RETORNAR totalCiudad
+FIN
+2. Decisiones de Casos Borde y Manejo de Arreglos Vacíos ([])Para garantizar que el tablero no falle en tiempo de ejecución ni produzca NaN ante colecciones vacías o registros incompletos, se establecen las siguientes definiciones de salida:FunciónRetorno con arreglo vacío []Justificación técnica y de negociovalorVenta(null/undefined)0Evita errores de acceso a propiedades en registros nulos.totalVendido([])0Si no hubo transacciones, el total monetario recaudado es 0 pesos.unidadesVendidas([])0Sin ventas registradas, la cantidad física despachada es 0 unidades.ventaMayor([])nullNo existe un registro representable. Retornar null previene retornar un objeto vacío {} que causaría lecturas indefinidas.ticketPromedio([])0Protege de división por cero (0 / 0 = NaN). Si no hay transacciones válidas, el promedio gastado es 0.ventasPorCiudad([], ciudad)0Sin datos en la ciudad especificada, el acumulado es 0.3. Tablas de Traza Manual (Dry Run)Traza 1: ticketPromedio(ventas)Objetivo: Verificar la suma de ventas válidas y descartar la transacción de cantidad 0 (ID 8: $42.000 × 0 = $0).Muestra: 12 registros de Café Origen.PasoIDCantidadPrecio Unitario¿Cantidad > 0?valorVentamontoValido (acum.)conteoValido (cont.)0—————0011242.000Sí84.00084.000122126.000Sí26.000110.000233195.000Sí95.000205.000344142.000Sí42.000247.000455345.000Sí135.000382.000566226.000Sí52.000434.0006771120.000Sí120.000554.000788042.000No0554.000799245.000Sí90.000644.00081010442.000Sí168.000812.00091111195.000Sí95.000907.000101212326.000Sí78.000985.00011Cálculo final: $\frac{985.000}{11} \approx 89.545,45$Resultado manual: 11 ventas válidas, promedio 89.545,45.Traza 2: ventasPorCiudad(ventas, "Medellín")Objetivo: Verificar la captura de ventas ignorando discrepancias de capitalización y espacios (ej. ID 5 "medellín" vs ID 1 "Medellín").Entrada objetivo: "Medellín" $\rightarrow$ normalizado: "medellín".PasoIDCiudad en datosNormalizada (trim + lower)¿Coincide con "medellín"?valorVentatotalCiudad (acum.)0—————011MedellínmedellínSí84.00084.00022BogotábogotáNo26.00084.00033CalicaliNo95.00084.00044MedellínmedellínSí42.000126.00055medellínmedellínSí135.000261.00066BogotábogotáNo52.000261.00077BogotábogotáNo120.000261.00088CalicaliNo0261.00099CalicaliNo90.000261.0001010PereirapereiraNo168.000261.0001111MedellínmedellínSí95.000356.0001212BogotábogotáNo78.000356.000Resultado manual: Coinciden IDs 1, 4, 5 y 11. Total acumulado para Medellín: 356.000.

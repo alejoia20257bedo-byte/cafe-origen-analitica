@@ -40,7 +40,7 @@ const sales = [
     date: "2026-09-03",
     client: "C04",
     product: "Sierra Origin 500 g",
-    city: "Medellín",
+    city: "medellín", // Preserves edge case: lowercase city name
     quantity: 3,
     price: 45000
   },
@@ -68,7 +68,7 @@ const sales = [
     client: "C06",
     product: "Huila Origin 500 g",
     city: "Cali",
-    quantity: 0,
+    quantity: 0, // Preserves edge case: 0 quantity
     price: 42000
   },
   {
