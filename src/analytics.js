@@ -110,3 +110,28 @@ module.exports = {
   getAverageTicket,
   getSalesByCity
 };
+
+
+
+// Total Sales with Methods (replaces getTotalSales)
+function totalSalesM(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) return 0;
+  return sales.reduce((total, sale) => total + getSaleValue(sale), 0);
+}
+
+// Total Units with Methods (replaces getTotalUnits)
+function totalUnitsM(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) return 0;
+  return sales.reduce((total, sale) => total + (sale.quantity || 0), 0);
+}
+
+// Sales by City with Methods (replaces getSalesByCity)
+function salesByCityM(sales, targetCity) {
+  if (!Array.isArray(sales) || typeof targetCity !== "string") return 0;
+
+  const normalizedTarget = targetCity.trim().toLowerCase();
+
+  return sales
+    .filter((sale) => (sale.city || "").trim().toLowerCase() === normalizedTarget)
+    .reduce((total, sale) => total + getSaleValue(sale), 0);
+}
