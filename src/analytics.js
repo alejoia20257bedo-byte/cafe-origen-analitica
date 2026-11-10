@@ -102,16 +102,6 @@ function getSalesByCity(sales, targetCity) {
   return cityTotal;
 }
 
-module.exports = {
-  getSaleValue,
-  getTotalSales,
-  getTotalUnits,
-  getHighestSale,
-  getAverageTicket,
-  getSalesByCity
-};
-
-
 
 // Total Sales with Methods (replaces getTotalSales)
 function totalSalesM(sales) {
@@ -135,3 +125,58 @@ function salesByCityM(sales, targetCity) {
     .filter((sale) => (sale.city || "").trim().toLowerCase() === normalizedTarget)
     .reduce((total, sale) => total + getSaleValue(sale), 0);
 }
+
+const cityMap = {
+    medellin: "Medellín",
+    medellín: "Medellín",
+    bogota: "Bogotá",
+    bogotá: "Bogotá",
+    cali: "Cali",
+    pereira: "Pereira"
+  };
+
+function totalRevenuePerCity(sales) {
+  let accumulator = {}
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return {}
+  }
+  for (let sale of sales) {
+    const normalized = (sale?.city || "").trim().toLowerCase()
+    const cleanCity = cityMap[normalized] || normalized
+    let calculateLineTotal = getSaleValue(sale)
+    accumulator[cleanCity] = (accumulator[cleanCity] || 0) + calculateLineTotal
+  }
+  return accumulator
+}
+
+function UnitsSoldPerProduct(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return {}
+  }
+  let productUnits = {}
+
+  for (let sale of sales) {
+    const key = (sale?.product || "UNKNOWN").trim();
+    productUnits[key] = (productUnits[key] || 0) + (sale.quantity || 0);
+  }
+  return productUnits
+}
+
+
+
+
+module.exports = {
+  getSaleValue,
+  getTotalSales,
+  getTotalUnits,
+  getHighestSale,
+  getAverageTicket,
+  getSalesByCity,
+  // Add the new method versions:
+  totalSalesM,
+  totalUnitsM,
+  salesByCityM,
+  // Aggregations & Groupings
+  totalRevenuePerCity,
+  UnitsSoldPerProduct
+};
