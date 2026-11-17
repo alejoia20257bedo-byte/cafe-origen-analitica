@@ -162,6 +162,34 @@ function UnitsSoldPerProduct(sales) {
   return productUnits
 }
 
+function topProductsByRevenue(sales, k) {
+  // Step 1: Guard Clauses & Edge Case Handling
+  if (!Array.isArray(sales)) return [];
+  if (typeof k !== "number" || k < 1) return [];
+
+  // Step 2: Group and Accumulate Revenue by Product
+  const productRevenues = sales.reduce((acc, currentValue) => {
+    const product = currentValue.product;
+    const revenue = getSaleValue(currentValue);
+
+    // Look up existing total (or 0), add new revenue, and save it back
+    acc[product] = (acc[product] || 0) + revenue;
+    
+    // Always return the accumulator for the next loop
+    return acc;
+  }, {}); // <-- Pass {} as the initial value here
+
+  // Step 3: Convert to array, sort descending, slice top k, and format
+  return Object.entries(productRevenues)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, k)
+    .map(([product, revenue]) => ({ product, revenue }));
+}
+
+
+
+
+
 
 
 

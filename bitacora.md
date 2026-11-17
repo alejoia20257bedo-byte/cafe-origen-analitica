@@ -109,3 +109,74 @@ FIN
     RETORNAR totalCiudad
 FIN
 2. Decisiones de Casos Borde y Manejo de Arreglos Vacíos ([])Para garantizar que el tablero no falle en tiempo de ejecución ni produzca NaN ante colecciones vacías o registros incompletos, se establecen las siguientes definiciones de salida:FunciónRetorno con arreglo vacío []Justificación técnica y de negociovalorVenta(null/undefined)0Evita errores de acceso a propiedades en registros nulos.totalVendido([])0Si no hubo transacciones, el total monetario recaudado es 0 pesos.unidadesVendidas([])0Sin ventas registradas, la cantidad física despachada es 0 unidades.ventaMayor([])nullNo existe un registro representable. Retornar null previene retornar un objeto vacío {} que causaría lecturas indefinidas.ticketPromedio([])0Protege de división por cero (0 / 0 = NaN). Si no hay transacciones válidas, el promedio gastado es 0.ventasPorCiudad([], ciudad)0Sin datos en la ciudad especificada, el acumulado es 0.3. Tablas de Traza Manual (Dry Run)Traza 1: ticketPromedio(ventas)Objetivo: Verificar la suma de ventas válidas y descartar la transacción de cantidad 0 (ID 8: $42.000 × 0 = $0).Muestra: 12 registros de Café Origen.PasoIDCantidadPrecio Unitario¿Cantidad > 0?valorVentamontoValido (acum.)conteoValido (cont.)0—————0011242.000Sí84.00084.000122126.000Sí26.000110.000233195.000Sí95.000205.000344142.000Sí42.000247.000455345.000Sí135.000382.000566226.000Sí52.000434.0006771120.000Sí120.000554.000788042.000No0554.000799245.000Sí90.000644.00081010442.000Sí168.000812.00091111195.000Sí95.000907.000101212326.000Sí78.000985.00011Cálculo final: $\frac{985.000}{11} \approx 89.545,45$Resultado manual: 11 ventas válidas, promedio 89.545,45.Traza 2: ventasPorCiudad(ventas, "Medellín")Objetivo: Verificar la captura de ventas ignorando discrepancias de capitalización y espacios (ej. ID 5 "medellín" vs ID 1 "Medellín").Entrada objetivo: "Medellín" $\rightarrow$ normalizado: "medellín".PasoIDCiudad en datosNormalizada (trim + lower)¿Coincide con "medellín"?valorVentatotalCiudad (acum.)0—————011MedellínmedellínSí84.00084.00022BogotábogotáNo26.00084.00033CalicaliNo95.00084.00044MedellínmedellínSí42.000126.00055medellínmedellínSí135.000261.00066BogotábogotáNo52.000261.00077BogotábogotáNo120.000261.00088CalicaliNo0261.00099CalicaliNo90.000261.0001010PereirapereiraNo168.000261.0001111MedellínmedellínSí95.000356.0001212BogotábogotáNo78.000356.000Resultado manual: Coinciden IDs 1, 4, 5 y 11. Total acumulado para Medellín: 356.000.
+
+## 4. Collection Pipeline Analysis (Array Methods, Groupings & Rankings)
+
+To document how each declarative function processes the sales dataset without mutating the original `sales` array, the table and breakdowns below answer the five core collection questions:
+
+1. **What am I traversing?** (Input collection or object iterated)
+2. **What am I filtering?** (Inclusion criteria applied to records)
+3. **What am I transforming?** (Data shape or string normalization applied per step)
+4. **What am I accumulating?** (Numeric sum or dictionary state carried forward)
+5. **How am I grouping?** (Key strategy used to partition records into buckets)
+
+---
+
+### 4.1 Summary Matrix
+
+| Function | Traverse | Filter | Transform | Accumulate | Group |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `totalSalesM(sales)` | `sales` array (`reduce`) | None (all valid records) | Sale object $\rightarrow$ monetary subtotal (`getSaleValue`) | Running total revenue (`number`, init `0`) | None (single scalar output) |
+| `totalUnitsM(sales)` | `sales` array (`reduce`) | None (all records) | Sale object $\rightarrow$ `sale.quantity` | Running unit count (`number`, init `0`) | None (single scalar output) |
+| `salesByCityM(sales, targetCity)` | `sales` array (`filter` $\rightarrow$ `reduce`) | Normalized `sale.city` equals normalized `targetCity` | `city` string normalized with `.trim().toLowerCase()`; record $\rightarrow$ subtotal | Running city revenue (`number`, init `0`) | Single-target match (scalar output) |
+| `totalByCity(sales)` | `sales` array (`reduce`) | None (all records) | Normalized city key (`"Medellín"`, `"Bogotá"`, `"Cali"`, `"Pereira"`) | Dictionary of `{ city: revenue }` (`object`, init `{}`) | By standardized city name |
+| `unitsByProduct(sales)` | `sales` array (`reduce`) | None (all records) | Product name key + `sale.quantity` | Dictionary of `{ product: units }` (`object`, init `{}`) | By `sale.product` string |
+| `topProductsByRevenue(sales, k)` | `sales` (`reduce`) $\rightarrow$ `Object.entries` (`sort`, `slice`) | Top `k` slice after descending sort (`slice(0, k)`) | Group dictionary $\rightarrow$ `[product, revenue]` pairs $\rightarrow$ sorted copy via spread `[...]` | Dictionary of `{ product: revenue }` (`object`, init `{}`) | By `sale.product` string |
+
+---
+
+### 4.2 Detailed Breakdown per Function
+
+#### 1. `totalSalesM(sales)`
+* **What am I traversing?** The `sales` array from index `0` to `sales.length - 1` via `.reduce()`.
+* **What am I filtering?** No records are excluded; every sale contributes its line value (zero-quantity records naturally evaluate to `0`).
+* **What am I transforming?** Each individual `sale` object is converted into its monetary subtotal by calling `getSaleValue(sale)`.
+* **What am I accumulating?** A single numeric scalar (`total`), initialized at `0`, summing all line subtotals.
+* **How am I grouping?** Not applicable—collapses the entire array into a single total revenue value (`985000`).
+
+#### 2. `totalUnitsM(sales)`
+* **What am I traversing?** The `sales` array via `.reduce()`.
+* **What am I filtering?** No records are excluded.
+* **What am I transforming?** Each `sale` object is mapped conceptually to its numeric `sale.quantity` property.
+* **What am I accumulating?** A numeric scalar (`total`) initialized at `0`, summing physical units sold across all transactions (`21`).
+* **How am I grouping?** Not applicable—returns a single aggregate count.
+
+#### 3. `salesByCityM(sales, targetCity)`
+* **What am I traversing?** First traverses `sales` with `.filter()`, then traverses the resulting subset with `.reduce()`.
+* **What am I filtering?** Keeps only records where `(sale.city || "").trim().toLowerCase()` strictly matches `targetCity.trim().toLowerCase()`.
+* **What am I transforming?** Normalizes both the record's `city` field and `targetCity` to lowercase without leading/trailing spaces so dirty entries (such as `"medellín"` or `"Medellín "`) match cleanly; transforms matching records into monetary subtotals via `getSaleValue(sale)`.
+* **What am I accumulating?** A numeric scalar (`total`) initialized at `0` representing revenue for the requested city.
+* **How am I grouping?** Filters down to one specific city bucket rather than partitioning all cities simultaneously.
+
+#### 4. `totalByCity(sales)`
+* **What am I traversing?** The `sales` array via `.reduce()`.
+* **What am I filtering?** No records are excluded.
+* **What am I transforming?** Standardizes `sale.city` (trimming outer whitespace and normalizing capitalization) so `"medellín"` and `"Medellín"` map to the same canonical key (`"Medellín"`), preventing duplicate keys.
+* **What am I accumulating?** A dictionary object (`acc`) initialized as `{}`, adding `getSaleValue(sale)` onto `acc[normalizedCity]`.
+* **How am I grouping?** Partitions records into exactly four city buckets: `Medellín` (`356000`), `Bogotá` (`276000`), `Cali` (`185000`), and `Pereira` (`168000`).
+
+#### 5. `unitsByProduct(sales)`
+* **What am I traversing?** The `sales` array via `.reduce()`.
+* **What am I filtering?** No records are excluded.
+* **What am I transforming?** Extracts `sale.product` as the lookup key and `sale.quantity` as the numeric increment.
+* **What am I accumulating?** A dictionary object (`acc`) initialized as `{}`, adding `sale.quantity` onto `acc[sale.product]`.
+* **How am I grouping?** Groups transactions by exact product title (`"Huila Origin 500 g"`, `"Nariño Origin 250 g"`, `"French press"`, `"Sierra Origin 500 g"`, `"Manual grinder"`).
+
+#### 6. `topProductsByRevenue(sales, k)`
+* **What am I traversing?** First traverses `sales` via `.reduce()` to aggregate totals, then traverses the `Object.entries()` array copy to sort and slice.
+* **What am I filtering?** After sorting, `.slice(0, k)` retains only the top `k` ranked entries.
+* **What am I transforming?**
+  1. Converts the grouped dictionary `{ product: revenue }` into an array of `[product, revenue]` pairs using `Object.entries()`.
+  2. Creates a shallow copy with the spread operator (`[...entries]`) before calling `.sort((a, b) => b[1] - a[1])` so the original `sales` array and intermediate structures remain immutable.
+* **What am I accumulating?** First accumulates total revenue per product inside an initial `{}` dictionary, then produces an ordered ranking list of length `k`.
+* **How am I grouping?** Aggregates revenue by `sale.product` before ranking from highest to lowest grossing product.
