@@ -186,7 +186,15 @@ function topProductsByRevenue(sales, k) {
     .map(([product, revenue]) => ({ product, revenue }));
 }
 
+// Filter sales records by an exact date string (YYYY-MM-DD)
+function salesByDate(sales, targetDate) {
+  if (!Array.isArray(sales) || typeof targetDate !== "string") {
+    return [];
+  }
 
+  const normalizedDate = targetDate.trim();
+  return sales.filter((sale) => (sale?.date || "").trim() === normalizedDate);
+}
 
 
 
@@ -206,5 +214,8 @@ module.exports = {
   salesByCityM,
   // Aggregations & Groupings
   totalRevenuePerCity,
-  UnitsSoldPerProduct
+  UnitsSoldPerProduct,
+  UnitsSoldPerProduct, 
+  topProductsByRevenue,
+  salesByDate
 };

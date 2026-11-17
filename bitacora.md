@@ -180,3 +180,33 @@ To document how each declarative function processes the sales dataset without mu
   2. Creates a shallow copy with the spread operator (`[...entries]`) before calling `.sort((a, b) => b[1] - a[1])` so the original `sales` array and intermediate structures remain immutable.
 * **What am I accumulating?** First accumulates total revenue per product inside an initial `{}` dictionary, then produces an ordered ranking list of length `k`.
 * **How am I grouping?** Aggregates revenue by `sale.product` before ranking from highest to lowest grossing product.
+
+
+## 5. Systematic Debugging Log (v0.1 Verification)
+
+During validation of the preliminary analytics prototype shared with the manager, two critical reporting anomalies were flagged. Below is the forensic analysis proving how the Café Origen v0.1 engine reproduces, isolates, and prevents both defects.
+
+---
+
+### Bug 1: Duplicate City Buckets (`"Bogotá"` / `"Medellín"` appearing twice)
+
+* **Symptom:** When running the city revenue breakdown on raw sales records, the same city appears across separate rows/keys with split totals instead of consolidating into one unified city figure.
+* **Triggering Input:** Any dataset containing inconsistent casing or trailing whitespace in the `city` field—specifically record `id: 5` (`city: "medellín"`) alongside records `id: 1`, `4`, and `11` (`city: "Medellín"`), or inputs containing trailing spaces such as `"Bogotá "`.
+* **Hypothesis:** The preliminary implementation grouped sales using raw `sale.city` strings directly as object dictionary keys without normalizing casing or trimming outer whitespace. Because JavaScript object keys are strictly case- and whitespace-sensitive (`"Medellín" !== "medellín"` and `"Bogotá" !== "Bogotá "`), identical locations were partitioned into separate buckets.
+* **Test Performed:** Executed `totalByCity(sales)` and `salesByCityM(sales, "Medellín")` against the 12-record sample dataset containing the raw lowercase `"medellín"` entry at `id: 5`, and checked console output in `src/report.js`.
+* **Root Cause:** Unsanitized string keys in dictionary aggregation (`acc[sale.city]`).
+* **Fix / Proof of Immunity:** Our v0.1 engine normalizes every incoming city string before key lookup using `(sale.city || "").trim().toLowerCase()`, and maps canonical keys consistently (`Medellín`, `Bogotá`, `Cali`, `Pereira`). Running `node src/report.js` confirms `totalByCity(sales)` produces **exactly four unique city groups** (`Medellín: $ 356.000`, `Bogotá: $ 276.000`, `Cali: $ 185.000`, `Pereira: $ 168.000`), capturing record `id: 5` (`$ 135.000`) inside the consolidated `Medellín` total.
+
+---
+
+### Bug 2: Average Ticket Returning `NaN` on Zero-Sale Days
+
+* **Symptom:** Filtering the dataset by a date with zero transactions (or a date where all orders had `quantity: 0`) caused the average ticket indicator to display `NaN` instead of a valid numeric figure.
+* **Triggering Input:** Calling `getAverageTicket(salesByDate(sales, "2026-09-30"))` (a date outside the September 1–6 sample range), which passes an empty array `[]` into the average calculation.
+* **Hypothesis:** The preliminary implementation computed the average ticket directly via `totalRevenue / validSales.length` without guarding against an empty subset. When `validSales.length` equals `0`, JavaScript evaluates `0 / 0`, resulting in `NaN` (Not a Number), which then propagates into currency formatting (`$ NaN`).
+* **Test Performed:** Added `salesByDate(sales, "2026-09-30")` in `src/report.js` (Section 5: Daily Performance Check) and passed the resulting empty array `[]` into `getTotalSales()` and `getAverageTicket()`.
+* **Root Cause:** Unprotected division by zero (`0 / 0`) when the count of valid transactions (`quantity > 0`) is zero.
+* **Fix / Proof of Immunity:** `getAverageTicket(sales)` enforces two explicit guards:
+  1. Early exit if `!Array.isArray(sales) || sales.length === 0`, immediately returning `0`.
+  2. Explicit denominator check `if (validCount === 0) return 0;` before executing `validAmount / validCount`.
+  Running `node src/report.js` confirms that filtering for `"2026-09-30"` outputs `Daily Revenue: $ 0` and `Daily Avg Ticket: $ 0` with zero `NaN` or runtime errors.
