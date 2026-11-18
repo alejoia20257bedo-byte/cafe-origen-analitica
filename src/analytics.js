@@ -3,7 +3,9 @@ function getSaleValue(sale) {
   if (
     !sale ||
     typeof sale.quantity !== "number" ||
-    typeof sale.price !== "number"
+    typeof sale.price !== "number" ||
+    isNaN(sale.quantity) ||
+    isNaN(sale.price)
   ) {
     return 0;
   }
@@ -31,7 +33,7 @@ function getTotalUnits(sales) {
 
   let totalUnits = 0;
   for (const eachSale of sales) {
-    if (typeof eachSale?.quantity === "number") {
+    if (typeof eachSale?.quantity === "number" && !isNaN(eachSale.quantity)) {
       totalUnits += eachSale.quantity;
     }
   }
@@ -102,7 +104,6 @@ function getSalesByCity(sales, targetCity) {
   return cityTotal;
 }
 
-
 // Total Sales with Methods (replaces getTotalSales)
 function totalSalesM(sales) {
   if (!Array.isArray(sales) || sales.length === 0) return 0;
@@ -112,7 +113,14 @@ function totalSalesM(sales) {
 // Total Units with Methods (replaces getTotalUnits)
 function totalUnitsM(sales) {
   if (!Array.isArray(sales) || sales.length === 0) return 0;
-  return sales.reduce((total, sale) => total + (sale.quantity || 0), 0);
+  return sales.reduce(
+    (total, sale) =>
+      total +
+      (typeof sale?.quantity === "number" && !isNaN(sale.quantity)
+        ? sale.quantity
+        : 0),
+    0
+  );
 }
 
 // Sales by City with Methods (replaces getSalesByCity)
@@ -122,7 +130,7 @@ function salesByCityM(sales, targetCity) {
   const normalizedTarget = targetCity.trim().toLowerCase();
 
   return sales
-    .filter((sale) => (sale.city || "").trim().toLowerCase() === normalizedTarget)
+    .filter((sale) => (sale?.city || "").trim().toLowerCase() === normalizedTarget)
     .reduce((total, sale) => total + getSaleValue(sale), 0);
 }
 
@@ -136,30 +144,38 @@ const cityMap = {
 };
 
 function totalRevenuePerCity(sales) {
-  let accumulator = {}
+  const accumulator = {};
   if (!Array.isArray(sales) || sales.length === 0) {
-    return {}
+    return {};
   }
-  for (let sale of sales) {
-    const normalized = (sale?.city || "").trim().toLowerCase()
-    const cleanCity = cityMap[normalized] || normalized
-    let calculateLineTotal = getSaleValue(sale)
-    accumulator[cleanCity] = (accumulator[cleanCity] || 0) + calculateLineTotal
+  for (const sale of sales) {
+    const normalized = (sale?.city || "").trim().toLowerCase();
+    const cleanCity =
+      cityMap[normalized] ||
+      (normalized
+        ? normalized.charAt(0).toUpperCase() + normalized.slice(1)
+        : "UNKNOWN");
+    const calculateLineTotal = getSaleValue(sale);
+    accumulator[cleanCity] = (accumulator[cleanCity] || 0) + calculateLineTotal;
   }
-  return accumulator
+  return accumulator;
 }
 
 function UnitsSoldPerProduct(sales) {
   if (!Array.isArray(sales) || sales.length === 0) {
-    return {}
+    return {};
   }
-  let productUnits = {}
+  const productUnits = {};
 
-  for (let sale of sales) {
+  for (const sale of sales) {
     const key = (sale?.product || "UNKNOWN").trim();
-    productUnits[key] = (productUnits[key] || 0) + (sale.quantity || 0);
+    const qty =
+      typeof sale?.quantity === "number" && !isNaN(sale.quantity)
+        ? sale.quantity
+        : 0;
+    productUnits[key] = (productUnits[key] || 0) + qty;
   }
-  return productUnits
+  return productUnits;
 }
 
 function topProductsByRevenue(sales, k) {
@@ -169,7 +185,7 @@ function topProductsByRevenue(sales, k) {
 
   // Step 2: Group and Accumulate Revenue by Product
   const productRevenues = sales.reduce((acc, currentValue) => {
-    const product = currentValue.product;
+    const product = (currentValue?.product || "UNKNOWN").trim();
     const revenue = getSaleValue(currentValue);
 
     // Look up existing total (or 0), add new revenue, and save it back
@@ -177,7 +193,7 @@ function topProductsByRevenue(sales, k) {
 
     // Always return the accumulator for the next loop
     return acc;
-  }, {}); // <-- Pass {} as the initial value here
+  }, {});
 
   // Step 3: Convert to array, sort descending, slice top k, and format
   return Object.entries(productRevenues)
@@ -196,10 +212,19 @@ function salesByDate(sales, targetDate) {
   return sales.filter((sale) => (sale?.date || "").trim() === normalizedDate);
 }
 
-// const counter = { operations: 0 };
+// First sale record lookup (constant time baseline)
+function firstSale(sales, counter) {
+  if (counter && typeof counter.operations === "number") {
+    counter.operations += 1;
+  }
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return null;
+  }
+  return sales[0];
+}
+
 function firstSaleInstrumented(sales, counter) {
-  counter.operations += 1
-  return sales[0]
+  return firstSale(sales, counter);
 }
 
 function getTotalSalesInstrumented(sales, counter) {
@@ -209,7 +234,9 @@ function getTotalSalesInstrumented(sales, counter) {
 
   let total = 0;
   for (const eachSale of sales) {
-    counter.operations += 1;
+    if (counter && typeof counter.operations === "number") {
+      counter.operations += 1;
+    }
     total += getSaleValue(eachSale);
   }
   return total;
@@ -223,8 +250,10 @@ function getHighestSaleInstrumented(sales, counter) {
   let highestRecord = sales[0];
   let highestAmount = getSaleValue(highestRecord);
 
-  for (let i = 0; i < sales.length; i++) {
-    counter.operations += 1;
+  for (let i = 1; i < sales.length; i++) {
+    if (counter && typeof counter.operations === "number") {
+      counter.operations += 1;
+    }
     const currentSale = sales[i];
     const currentAmount = getSaleValue(currentSale);
 
@@ -238,27 +267,40 @@ function getHighestSaleInstrumented(sales, counter) {
 }
 
 function totalRevenuePerCityInstrumented(sales, counter) {
-  let accumulator = {}
+  const accumulator = {};
   if (!Array.isArray(sales) || sales.length === 0) {
-    return {}
+    return {};
   }
-  for (let sale of sales) {
-    counter.operations += 1
-    const normalized = (sale?.city || "").trim().toLowerCase()
-    const cleanCity = cityMap[normalized] || normalized
-    let calculateLineTotal = getSaleValue(sale)
-    accumulator[cleanCity] = (accumulator[cleanCity] || 0) + calculateLineTotal
+  for (const sale of sales) {
+    if (counter && typeof counter.operations === "number") {
+      counter.operations += 1;
+    }
+    const normalized = (sale?.city || "").trim().toLowerCase();
+    const cleanCity =
+      cityMap[normalized] ||
+      (normalized
+        ? normalized.charAt(0).toUpperCase() + normalized.slice(1)
+        : "UNKNOWN");
+    const calculateLineTotal = getSaleValue(sale);
+    accumulator[cleanCity] = (accumulator[cleanCity] || 0) + calculateLineTotal;
   }
-  return accumulator
+  return accumulator;
 }
 
 function recurringClients(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return [];
+  }
   const repeats = [];
 
   for (let i = 0; i < sales.length; i++) {
+    const clientI = sales[i]?.client;
+    if (!clientI) continue;
+
     for (let j = i + 1; j < sales.length; j++) {
-      if (sales[i].client === sales[j].client && !repeats.includes(sales[i].client)) {
-        repeats.push(sales[i].client);
+      const clientJ = sales[j]?.client;
+      if (clientI === clientJ && !repeats.includes(clientI)) {
+        repeats.push(clientI);
       }
     }
   }
@@ -267,55 +309,68 @@ function recurringClients(sales) {
 }
 
 function cityTotalChain(sales, targetCity) {
-  const normalizedTarget = (targetCity || "").trim().toLowerCase();
+  if (
+    !Array.isArray(sales) ||
+    sales.length === 0 ||
+    typeof targetCity !== "string"
+  ) {
+    return 0;
+  }
+  const normalizedTarget = targetCity.trim().toLowerCase();
 
   return sales
-    .map(sale => ({
-      city: (sale.city || "").trim().toLowerCase(),
+    .map((sale) => ({
+      city: (sale?.city || "").trim().toLowerCase(),
       value: getSaleValue(sale)
     }))
-    .filter(sale => sale.city === normalizedTarget)
-    .map(sale => {
-      return sale.value
-    })
-    .reduce((acc, currentValue) => {
-      return acc + currentValue
-    }, 0);
+    .filter((sale) => sale.city === normalizedTarget)
+    .map((sale) => sale.value)
+    .reduce((acc, currentValue) => acc + currentValue, 0);
 }
 
 function cityTotalSinglePass(sales, targetCity) {
-  const normalizedTarget = (targetCity || "").trim().toLowerCase();
-  let total = 0
-  for (let sale of sales) {
+  if (
+    !Array.isArray(sales) ||
+    sales.length === 0 ||
+    typeof targetCity !== "string"
+  ) {
+    return 0;
+  }
+  const normalizedTarget = targetCity.trim().toLowerCase();
+  let total = 0;
+  for (const sale of sales) {
     if ((sale?.city || "").trim().toLowerCase() === normalizedTarget) {
-      total += getSaleValue(sale)
+      total += getSaleValue(sale);
     }
   }
-  return total
+  return total;
 }
 
 module.exports = {
   getSaleValue,
+  firstSale,
+  firstSaleInstrumented,
   getTotalSales,
+  totalSalesM,
   getTotalUnits,
+  totalUnitsM,
   getHighestSale,
   getAverageTicket,
   getSalesByCity,
-  // Add the new method versions:
-  totalSalesM,
-  totalUnitsM,
   salesByCityM,
-  // Aggregations & Groupings
+  // Aggregations & Groupings (with aliases)
   totalRevenuePerCity,
+  totalByCity: totalRevenuePerCity,
   UnitsSoldPerProduct,
+  unitsByProduct: UnitsSoldPerProduct,
   topProductsByRevenue,
   salesByDate,
-  // 
-  firstSaleInstrumented,
+  // Instrumented versions for benchmarking
   getTotalSalesInstrumented,
   getHighestSaleInstrumented,
   totalRevenuePerCityInstrumented,
+  // Algorithms and Pipeline variants
   recurringClients,
   cityTotalChain,
-  cityTotalSinglePass,
+  cityTotalSinglePass
 };

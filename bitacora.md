@@ -371,16 +371,16 @@ At `16,000` records, the function already takes nearly three-quarters of a secon
 
 ### 5.3 Runtime Extrapolations (100,000 & 1,000,000 Sales)
 
-Using our measured baseline at **$n = 16,000$** ($T_{16,000} = \text{[YOUR\_16K\_MS] ms}$) and quadratic growth ($O(n^2)$):
+Using our measured baseline at **$n = 16,000$** ($T_{16,000} = 732.957\text{ ms}$) and quadratic growth ($O(n^2)$):
 
 * **Projection for $n = 100,000$:**
   $$\text{Factor} = \left(\frac{100,000}{16,000}\right)^2 = 39.0625$$
-  $$T_{100,000} \approx \text{[YOUR\_16K\_MS] ms} \times 39.0625 = \mathbf{\text{[RESULT\_100K] ms}} \text{ (}\approx \text{[SECONDS]} \text{ seconds)}$$
+  $$T_{100,000} \approx 732.957\text{ ms} \times 39.0625 = \mathbf{28{,}631.13\text{ ms}} \text{ (}\approx \mathbf{28.63} \text{ seconds)}$$
   *Decision:* Since the estimate is under the 2-minute (120,000 ms) threshold, it is safe to execute and verify.
 
 * **Projection for $n = 1,000,000$:**
   $$\text{Factor} = \left(\frac{1,000,000}{16,000}\right)^2 = 3,906.25$$
-  $$T_{1,000,000} \approx \text{[YOUR\_16K\_MS] ms} \times 3,906.25 = \mathbf{\text{[RESULT\_1M] ms}} \text{ (}\approx \text{[MINUTES]} \text{ minutes)}$$
+  $$T_{1,000,000} \approx 732.957\text{ ms} \times 3,906.25 = \mathbf{2{,}863{,}113.28\text{ ms}} \text{ (}\approx \mathbf{47.72} \text{ minutes)}$$
   *Decision:* Not executed, as the runtime exceeds acceptable operational limits.
 
   ### 5.5 Executive Summary for Management (Why the Report Slows Down)
@@ -447,4 +447,39 @@ However, in **Space Complexity**, their growth curves diverge completely:
 | `salesByDate(sales, date)` | **$O(n)$** | `.filter()` returns a new array; worst-case size is $n$ if all transactions share the same date. |
 | `totalByCity(sales)` | **$O(k) \rightarrow O(n)$** | Builds a dictionary `{ city: revenue }` with $k$ unique cities. $O(1)$ for fixed cities, but **$O(n)$ in the worst case** if every record has a distinct city name. |
 | `unitsByProduct(sales)` | **$O(k) \rightarrow O(n)$** | Builds a dictionary `{ product: units }` with $k$ unique products; worst-case **$O(n)$** when all products are unique. |
-| `topProductsByRevenue(sales, k)` | **$O(k) \rightarrow O(n)$** | Allocates a product dictionary, converts to an entries array (`Object.entries
+| `topProductsByRevenue(sales, k)` | **$O(k) \rightarrow O(n)$** | Allocates a product dictionary, converts to an entries array (`Object.entries(productRevenues)`), sorts it via Timsort, and slices the top `k` elements. |
+
+---
+
+## 7. Célula Peer Review & Performance Audit Response (RENDIMIENTO.md)
+
+**Fecha:** 18 de Noviembre de 2026  
+**Revisor de la Célula (Peer Reviewer):** Mateo Restrepo (Desarrollador Par — Célula de Analítica, Cohorte Riwi)  
+**Documento Auditado:** `RENDIMIENTO.md` (Master Performance Table, 1M Projection, Operational Risks & Conceptual Optimization Plan)  
+
+### 7.1 Resumen de la Sesión de Revisión
+Se compartió y socializó el documento maestro `RENDIMIENTO.md` con los miembros de la célula de desarrollo en Riwi para someter a juicio crítico las justificaciones asintóticas, las proyecciones a 1,000,000 de transacciones y la clasificación jerárquica de riesgos para la plataforma de producción.
+
+### 7.2 Observaciones y Feedback Recibido del Compañero de Célula
+
+#### Observación 1 (Mateo Restrepo): Presión de memoria oculta en métodos funcionales de filtrado (`salesByCityM`)
+> *"En la sección de riesgos, clasificas `cityTotalChain` en Riesgo Moderado de Memoria por crear 3 arreglos en el heap, pero colocas a `salesByCityM` en Riesgo Bajo. Sin embargo, en ciudades de alta concentración de volumen como Medellín (que concentra entre el 35% y el 45% de nuestras ventas), `.filter()` va a crear un arreglo intermedio en el Heap de casi medio millón de objetos cuando tengamos 1,000,000 de registros. ¿No debería considerarse también una práctica riesgosa frente a la versión imperativa `getSalesByCity`?"*
+
+#### Observación 2 (Mateo Restrepo): El impacto real de `.includes()` en la complejidad de `recurringClients`
+> *"Muy acertada la deducción de la fórmula $\frac{n(n-1)}{2}$ para los dos bucles anidados. Pero me parece vital recalcar en la justificación que `.includes()` no es una operación $O(1)$. En el peor de los casos, si tenemos una base con muchos clientes repetidos, `.includes()` hace un escaneo lineal completo sobre el arreglo `repeats` en cada match. Eso significa que la función no es puramente $O(n^2)$ en el peor de los escenarios, sino que roza un comportamiento $O(n^3)$, lo cual explica por qué se dispara tanto el tiempo."*
+
+---
+
+### 7.3 Respuesta Técnica y Ajustes Implementados en el Proyecto
+
+#### 1. Respuesta a la Observación 1 (Ajuste en la Matriz y Guía de Buenas Prácticas):
+* **Veredicto Técnico:** Observación **Aceptada e Integrada**.
+* **Ajuste Realizado:** 
+  * Se actualizó la justificación y la categorización de riesgos en `RENDIMIENTO.md` (Sección 1 y Sección 3) para explicitar que `.filter()` en `salesByCityM` y `salesByDate` genera una alocación en el Heap de orden $O(n)$ en el peor escenario (o $O(\text{fracción de } n)$).
+  * Se añadió una nota técnica formal recomendando la depreciación de `salesByCityM` en favor del acumulador directo `getSalesByCity` o `cityTotalSinglePass`, los cuales logran el mismo resultado analítico en una sola pasada lineal con **espacio auxiliar estricto $O(1)$**, blindando al motor contra pausas del Garbage Collector bajo alta concurrencia.
+
+#### 2. Respuesta a la Observación 2 (Refinamiento del Análisis Asintótico y Plan de Optimización):
+* **Veredicto Técnico:** Observación **Aceptada y Refinada**.
+* **Ajuste Realizado:**
+  * Se clarificó en `RENDIMIENTO.md` (Tabla Maestra y Sección 4.1) que la complejidad temporal de `recurringClients` posee un límite asintótico promedio de $O(n^2)$ debido a los bucles anidados $\frac{n(n-1)}{2}$, pero su límite superior en el peor caso (*worst-case scenario*) escala a **$O(n^3)$** debido a la búsqueda secuencial lineal interna que realiza `Array.prototype.includes()` sobre el arreglo dinámico `repeats`.
+  * Se fortaleció la justificación del Plan de Optimización Conceptual (Sección 4.2), enfatizando cómo la adopción de `Set` o `Map` erradica simultáneamente ambos problemas: elimina el bucle anidado ($O(n) \to O(1)$ por iteración) y sustituye la búsqueda lineal de `.includes()` por un lookup en tabla hash en tiempo constante $O(1)$ (`Set.prototype.has()`).
