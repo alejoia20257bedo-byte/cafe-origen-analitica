@@ -266,6 +266,33 @@ function recurringClients(sales) {
   return repeats;
 }
 
+function cityTotalChain(sales, targetCity) {
+  const normalizedTarget = (targetCity || "").trim().toLowerCase();
+
+  return sales
+    .map(sale => ({
+      city: (sale.city || "").trim().toLowerCase(),
+      value: getSaleValue(sale)
+    }))
+    .filter(sale => sale.city === normalizedTarget)
+    .map(sale => {
+      return sale.value
+    })
+    .reduce((acc, currentValue) => {
+      return acc + currentValue
+    }, 0);
+}
+
+function cityTotalSinglePass(sales, targetCity) {
+  const normalizedTarget = (targetCity || "").trim().toLowerCase();
+  let total = 0
+  for (let sale of sales) {
+    if ((sale?.city || "").trim().toLowerCase() === normalizedTarget) {
+      total += getSaleValue(sale)
+    }
+  }
+  return total
+}
 
 module.exports = {
   getSaleValue,
@@ -289,4 +316,6 @@ module.exports = {
   getHighestSaleInstrumented,
   totalRevenuePerCityInstrumented,
   recurringClients,
+  cityTotalChain,
+  cityTotalSinglePass,
 };

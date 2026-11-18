@@ -397,3 +397,54 @@ Right now, the system finds repeat buyers by taking **each individual receipt an
 
 **Next steps:**
 The data and business logic are completely accurate, so the numbers themselves are reliable. To make the annual report run in less than a second, we simply need to change *how* the system checks receipts—grouping them by customer in a single pass (like sorting receipts into labeled folders) rather than comparing every receipt against every other receipt.
+
+
+## 6. Space Complexity Analysis & Resource Trade-offs
+
+### 6.1 Chained Methods vs. Single-Pass Comparison (`10,000` Sales)
+
+Comparing `cityTotalChain(sales, targetCity)` (`.map().filter().map().reduce()`) against `cityTotalSinglePass(sales, targetCity)` (`for...of`) on `10,000` synthetic records:
+
+| Metric | `cityTotalChain` (Method Pipeline) | `cityTotalSinglePass` (Single Loop) |
+| :--- | :---: | :---: |
+| **Output Parity (`n = 10,000`)** | Exact match | Exact match |
+| **Array Traversals (Passes)** | **4 passes** (`map` $\rightarrow$ `filter` $\rightarrow$ `map` $\rightarrow$ `reduce`) | **1 pass** (`for...of`) |
+| **Intermediate Arrays Allocated** | **3 new arrays** created on the heap | **0 extra arrays** allocated |
+| **Time Complexity (Big O)** | $O(n)$ | $O(n)$ |
+| **Auxiliary Space Complexity (Big O)** | $O(n)$ | $O(1)$ |
+
+---
+
+### 6.2 Why Both Versions Have $O(n)$ Time Complexity (Big O Simplification)
+
+Even though `cityTotalChain` traverses the collection four times ($4n$ operations) while `cityTotalSinglePass` traverses it once ($1n$ operations), **both simplify to $O(n)$ linear time**:
+
+1. **Drop Constant Multipliers:** In Big O notation, constant factors ($4$ in $O(4n)$) are eliminated because Big O measures the **asymptotic growth rate** as $n \to \infty$, not exact CPU instruction counts.
+2. **Identical Growth Shape:** If `n` multiplies by `10×`, both $4n$ and $1n$ grow proportionally by `10×`. The difference is a constant vertical offset on a graph, not a steeper curve like $O(n^2)$.
+
+However, in **Space Complexity**, their growth curves diverge completely:
+* `cityTotalChain` allocates three temporary arrays proportional to input size $n$, resulting in **$O(n)$ auxiliary memory**.
+* `cityTotalSinglePass` uses only a single numeric accumulator variable (`total`), requiring **$O(1)$ constant memory** regardless of whether `sales` has `12` or `1,000,000` records.
+
+---
+
+### 6.3 Auxiliary Space Complexity Classification Across the Engine
+
+*(Auxiliary space measures extra memory allocated by the function beyond the input `sales` array itself.)*
+
+| Function | Auxiliary Space | Memory Behavior & Justification |
+| :--- | :---: | :--- |
+| `getSaleValue(sale)` | **$O(1)$** | Performs pure arithmetic; allocates zero variables or structures. |
+| `firstSale(sales)` | **$O(1)$** | Returns a direct reference to index `0`; constant memory. |
+| `getTotalSales(sales)` / `totalSalesM` | **$O(1)$** | Maintains a single numeric accumulator (`total`); `reduce` creates no intermediate arrays. |
+| `getTotalUnits(sales)` / `totalUnitsM` | **$O(1)$** | Maintains a single numeric counter (`totalUnits`); constant memory. |
+| `getHighestSale(sales)` | **$O(1)$** | Stores only one object reference (`highestRecord`) and one number (`highestAmount`). |
+| `getAverageTicket(sales)` | **$O(1)$** | Uses two primitive variables (`validAmount`, `validCount`); constant memory. |
+| `getSalesByCity(sales, city)` | **$O(1)$** | Loop version uses a single numeric accumulator and temporary string comparison; zero array allocation. |
+| `cityTotalSinglePass(sales, city)` | **$O(1)$** | Single loop with one numeric accumulator; zero intermediate structures. |
+| `salesByCityM(sales, city)` | **$O(n)$** | `.filter()` allocates a new subset array that, in the worst case (all sales in that city), has size $n$. |
+| `cityTotalChain(sales, city)` | **$O(n)$** | Allocates three intermediate arrays (`map`, `filter`, `map`) proportional to $n$. |
+| `salesByDate(sales, date)` | **$O(n)$** | `.filter()` returns a new array; worst-case size is $n$ if all transactions share the same date. |
+| `totalByCity(sales)` | **$O(k) \rightarrow O(n)$** | Builds a dictionary `{ city: revenue }` with $k$ unique cities. $O(1)$ for fixed cities, but **$O(n)$ in the worst case** if every record has a distinct city name. |
+| `unitsByProduct(sales)` | **$O(k) \rightarrow O(n)$** | Builds a dictionary `{ product: units }` with $k$ unique products; worst-case **$O(n)$** when all products are unique. |
+| `topProductsByRevenue(sales, k)` | **$O(k) \rightarrow O(n)$** | Allocates a product dictionary, converts to an entries array (`Object.entries

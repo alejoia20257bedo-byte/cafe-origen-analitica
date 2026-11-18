@@ -7,6 +7,7 @@ const {
   getSalesByCity,
   salesByCityM,
   recurringClients,
+  cityTotalChain,
 } = require("./analytics");
 
 // Helper to run and format each comparison
