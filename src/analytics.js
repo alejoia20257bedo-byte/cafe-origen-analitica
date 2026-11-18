@@ -127,13 +127,13 @@ function salesByCityM(sales, targetCity) {
 }
 
 const cityMap = {
-    medellin: "Medellín",
-    medellín: "Medellín",
-    bogota: "Bogotá",
-    bogotá: "Bogotá",
-    cali: "Cali",
-    pereira: "Pereira"
-  };
+  medellin: "Medellín",
+  medellín: "Medellín",
+  bogota: "Bogotá",
+  bogotá: "Bogotá",
+  cali: "Cali",
+  pereira: "Pereira"
+};
 
 function totalRevenuePerCity(sales) {
   let accumulator = {}
@@ -174,7 +174,7 @@ function topProductsByRevenue(sales, k) {
 
     // Look up existing total (or 0), add new revenue, and save it back
     acc[product] = (acc[product] || 0) + revenue;
-    
+
     // Always return the accumulator for the next loop
     return acc;
   }, {}); // <-- Pass {} as the initial value here
@@ -196,10 +196,61 @@ function salesByDate(sales, targetDate) {
   return sales.filter((sale) => (sale?.date || "").trim() === normalizedDate);
 }
 
+// const counter = { operations: 0 };
+function firstSaleInstrumented(sales, counter) {
+  counter.operations += 1
+  return sales[0]
+}
 
+function getTotalSalesInstrumented(sales, counter) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return 0;
+  }
 
+  let total = 0;
+  for (const eachSale of sales) {
+    counter.operations += 1;
+    total += getSaleValue(eachSale);
+  }
+  return total;
+}
 
+function getHighestSaleInstrumented(sales, counter) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return null;
+  }
 
+  let highestRecord = sales[0];
+  let highestAmount = getSaleValue(highestRecord);
+
+  for (let i = 0; i < sales.length; i++) {
+    counter.operations += 1;
+    const currentSale = sales[i];
+    const currentAmount = getSaleValue(currentSale);
+
+    if (currentAmount > highestAmount) {
+      highestAmount = currentAmount;
+      highestRecord = currentSale;
+    }
+  }
+
+  return highestRecord;
+}
+
+function totalRevenuePerCityInstrumented(sales, counter) {
+  let accumulator = {}
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return {}
+  }
+  for (let sale of sales) {
+    counter.operations += 1
+    const normalized = (sale?.city || "").trim().toLowerCase()
+    const cleanCity = cityMap[normalized] || normalized
+    let calculateLineTotal = getSaleValue(sale)
+    accumulator[cleanCity] = (accumulator[cleanCity] || 0) + calculateLineTotal
+  }
+  return accumulator
+}
 
 module.exports = {
   getSaleValue,
@@ -215,7 +266,11 @@ module.exports = {
   // Aggregations & Groupings
   totalRevenuePerCity,
   UnitsSoldPerProduct,
-  UnitsSoldPerProduct, 
   topProductsByRevenue,
-  salesByDate
+  salesByDate,
+  // 
+  firstSaleInstrumented,
+  getTotalSalesInstrumented,
+  getHighestSaleInstrumented,
+  totalRevenuePerCityInstrumented,
 };

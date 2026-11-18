@@ -210,3 +210,83 @@ During validation of the preliminary analytics prototype shared with the manager
   1. Early exit if `!Array.isArray(sales) || sales.length === 0`, immediately returning `0`.
   2. Explicit denominator check `if (validCount === 0) return 0;` before executing `validAmount / validCount`.
   Running `node src/report.js` confirms that filtering for `"2026-09-30"` outputs `Daily Revenue: $ 0` and `Daily Avg Ticket: $ 0` with zero `NaN` or runtime errors.
+
+
+  ## 5. Algorithmic Complexity & Scaling Predictions (Pre-Benchmark Hypothesis)
+
+Before generating synthetic datasets of sizes $n \in \{100,\ 1{,}000,\ 10{,}000,\ 100{,}000\}$, this section records our theoretical predictions of how elementary operation counts will scale when the input size $n$ is multiplied by a factor of **$10\times$**.
+
+---
+
+### 5.1 Pre-Execution Scaling Hypothesis ($n \rightarrow 10n$)
+
+| Function | Code Structure & Mechanism | Predicted Growth Factor (when $n \times 10$) | Predicted Big O Class |
+| :--- | :--- | :---: | :---: |
+| `firstSale(sales, counter)` | Direct array index lookup (`sales[0]`) with zero loops. | **$1\times$ (Constant / No growth)** | $O(1)$ |
+| `getTotalSales(sales, counter)` | Single linear traversal visiting every element once to accumulate line subtotals. | **$10\times$ (Proportional linear growth)** | $O(n)$ |
+| `getHighestSale(sales, counter)` | Single linear traversal visiting each element and performing one conditional comparison (`current > max`). | **$10\times$ (Proportional linear growth)** | $O(n)$ |
+| `totalByCity(sales, counter)` | Single linear traversal normalizing `city` strings and performing one hash-map dictionary lookup/update per element. | **$10\times$ (Proportional linear growth)** | $O(n)$ |
+
+---
+
+### 5.2 Theoretical Justification per Function
+
+1. **`firstSale(sales, counter)` — Constant Time $O(1)$:**
+   * **Prediction:** Whether the array holds `100` or `100,000` records, accessing the first position (`sales[0]`) requires exactly **1 operation** (plus an initial array guard check). Multiplying $n$ by $10$ will leave the operation count completely unchanged.
+
+2. **`getTotalSales(sales, counter)` — Linear Time $O(n)$:**
+   * **Prediction:** The algorithm visits every record in `sales` exactly once from index `0` to `n - 1`, executing a constant amount of arithmetic per item (`quantity * price` + addition). Therefore, $T(n) \approx c \cdot n$. When $n$ grows $10\times$, total operations will also multiply by **$10\times$**.
+
+3. **`getHighestSale(sales, counter)` — Linear Time $O(n)$:**
+   * **Prediction:** Starting from index `1` to `n - 1`, each iteration visits one record and performs one value comparison (`currentAmount > highestAmount`). Because there are no nested loops, work grows strictly in proportion to $n$ ($T(n) \approx 2(n - 1)$ if counting both visit and comparison), scaling by **$10\times$** whenever $n$ scales by $10\times$.
+
+4. **`totalByCity(sales, counter)` — Linear Time $O(n)$:**
+   * **Prediction:** Even though the function normalizes strings (`.trim().toLowerCase()`) and updates a dictionary object (`acc[city]`), JavaScript object key lookups run in amortized constant time $O(1)$ per step, and string length is bounded by fixed city names. Because this constant work is repeated once per sale across a single loop, total work scales linearly (**$10\times$** per $10\times$ increase in $n$).
+
+
+
+   ## 5. Algorithmic Complexity & Scaling Analysis (Big O)
+
+### 5.1 Pre-Benchmark Scaling Predictions
+Before running `src/benchmark.js`, we hypothesize how the elementary operation count will grow each time the dataset size $n$ is multiplied by **10×** ($100 \rightarrow 1{,}000 \rightarrow 10{,}000 \rightarrow 100{,}000$):
+
+* **`firstSale(sales, counter)` — Predicted Growth Factor: 1× (No Growth)**
+  * **Hypothesis:** Accessing index `0` directly requires a single memory lookup regardless of whether the array holds 100 or 100,000 items. Multiplying $n$ by 10 will result in **0 additional operations** (stays constant at `1` operation).
+* **`getTotalSales(sales, counter)` — Predicted Growth Factor: 10×**
+  * **Hypothesis:** The function traverses every element once in a single loop to accumulate its monetary value. If $n$ increases by 10×, total operations will multiply by **10×**.
+* **`getHighestSale(sales, counter)` — Predicted Growth Factor: 10×**
+  * **Hypothesis:** Although it initializes with `sales[0]`, it still inspects every remaining record ($n - 1$ comparisons) to guarantee finding the global maximum. Multiplying $n$ by 10 will multiply operations by **~10×**.
+* **`totalByCity(sales, counter)` — Predicted Growth Factor: 10×**
+  * **Hypothesis:** It performs a single pass over the array, normalizing each city string and updating a hash-map dictionary (`O(1)` average key lookup). Multiplying $n$ by 10 will multiply operations by **10×**.
+
+---
+
+### 5.2 Empirical Benchmark Results (`src/benchmark.js`)
+
+| Dataset Size ($n$) | `firstSale` Ops | `getTotalSales` Ops | `getHighestSale` Ops | `totalByCity` Ops |
+| :---: | :---: | :---: | :---: | :---: |
+| **100** | 1 | 100 | 99 | 100 |
+| **1,000** | 1 | 1,000 | 999 | 1,000 |
+| **10,000** | 1 | 10,000 | 9,999 | 10,000 |
+| **100,000** | 1 | 100,000 | 99,999 | 100,000 |
+
+---
+
+### 5.3 Predictions vs. Actual Results Comparison
+* **Constant Function (`firstSale`):** Matched the prediction exactly. Across a **1,000× total increase** in input size (from 100 to 100,000 records), the operation count remained completely flat at **1 operation**.
+* **Linear Functions (`getTotalSales`, `getHighestSale`, `totalByCity`):** Matched the 10× growth prediction at every step:
+  * From $n = 100 \rightarrow 1{,}000$: operations scaled by **10.0×** ($100 \rightarrow 1{,}000$).
+  * From $n = 1{,}000 \rightarrow 10{,}000$: operations scaled by **10.0×** ($1{,}000 \rightarrow 10{,}000$).
+  * From $n = 10{,}000 \rightarrow 100{,}000$: operations scaled by **10.0×** ($10{,}000 \rightarrow 100{,}000$).
+  * Notice that `getHighestSale` executes $n - 1$ comparisons because element `0` is taken as the initial baseline (`highestRecord = sales[0]`). Asymptotically, $n - 1$ behaves identically to $n$ as $n$ grows large.
+
+---
+
+### 5.4 Big O Classification & Justification
+
+| Function | Big O Class | Structural & Empirical Justification |
+| :--- | :---: | :--- |
+| `firstSale` | **$O(1)$** (Constant) | **Code:** Performs a direct index lookup (`sales[0]`) with zero loops or recursion.<br>**Numbers:** Operation count stays locked at `1` for every dataset size ($T(n) = 1$). |
+| `getTotalSales` | **$O(n)$** (Linear) | **Code:** Uses a single pass (`for...of` / `.reduce()`) visiting each record once.<br>**Numbers:** Operation count equals $n$ ($T(n) = n$), scaling strictly in direct proportion to input size. |
+| `getHighestSale` | **$O(n)$** (Linear) | **Code:** Uses a single loop from index `1` to `n - 1` doing one comparison per element.<br>**Numbers:** Operation count is $T(n) = n - 1$. Dropping lower-order constants yields $O(n)$. |
+| `totalByCity` | **$O(n)$** (Linear) | **Code:** Single pass over `sales` paired with constant-time $O(1)$ dictionary key lookups (`acc[city]`). No nested loops over the dataset.<br>**Numbers:** Operation count equals $n$ ($T(n) = n$), growing 10× whenever $n$ grows 10×. |

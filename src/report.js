@@ -1,3 +1,4 @@
+// node src/report.js
 const sales = require("./data");
 const {
   getSaleValue,
@@ -117,3 +118,5 @@ function generateBusinessReport(dataset) {
 }
 
 generateBusinessReport(sales);
+
+const counter = { operations: 0 };
