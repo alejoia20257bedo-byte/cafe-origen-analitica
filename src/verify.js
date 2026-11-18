@@ -5,7 +5,8 @@ const {
   getTotalUnits,
   totalUnitsM,
   getSalesByCity,
-  salesByCityM
+  salesByCityM,
+  recurringClients,
 } = require("./analytics");
 
 // Helper to run and format each comparison
@@ -64,3 +65,7 @@ results.push(
 // Summary table
 console.log("\n======================== Summary Table ========================");
 console.table(results);
+
+
+const result = recurringClients(sales);
+console.log(result);

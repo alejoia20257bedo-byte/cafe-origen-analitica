@@ -5,6 +5,7 @@ const {
     getTotalSalesInstrumented,
     getHighestSaleInstrumented,
     totalRevenuePerCityInstrumented,
+    recurringClients,
 } = require("./analytics");
 
 function runBenchmarks() {
@@ -49,3 +50,10 @@ function runBenchmarks() {
 }
 
 runBenchmarks();
+
+const sales = generateSales(16000);
+console.time("recurring-16000");
+recurringClients(sales);
+console.timeEnd("recurring-16000");
+
+// 1000 = recurring-1000: 3.482ms ; 2000 = recurring-2000: 11.906ms ; 40000 = recurring-4000: 43.022ms; 80000 = recurring-8000: 163.49ms; 16000 = recurring-16000: 732.957ms

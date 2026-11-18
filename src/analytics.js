@@ -252,6 +252,21 @@ function totalRevenuePerCityInstrumented(sales, counter) {
   return accumulator
 }
 
+function recurringClients(sales) {
+  const repeats = [];
+
+  for (let i = 0; i < sales.length; i++) {
+    for (let j = i + 1; j < sales.length; j++) {
+      if (sales[i].client === sales[j].client && !repeats.includes(sales[i].client)) {
+        repeats.push(sales[i].client);
+      }
+    }
+  }
+
+  return repeats;
+}
+
+
 module.exports = {
   getSaleValue,
   getTotalSales,
@@ -273,4 +288,5 @@ module.exports = {
   getTotalSalesInstrumented,
   getHighestSaleInstrumented,
   totalRevenuePerCityInstrumented,
+  recurringClients,
 };

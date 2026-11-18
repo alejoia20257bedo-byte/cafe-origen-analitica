@@ -5,7 +5,7 @@ const {
   getTotalUnits,
   getHighestSale,
   getAverageTicket,
-  getSalesByCity
+  getSalesByCity,
 } = require("./analytics");
 
 // -------------------------------------------------------------
