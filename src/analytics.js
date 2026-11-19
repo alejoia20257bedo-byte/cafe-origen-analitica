@@ -387,6 +387,106 @@ function cityTotalSinglePass(sales, targetCity) {
   return total;
 }
 
+function bruteForceCombinationFunction(catalog, value) {
+  if (!Array.isArray(catalog) || catalog.length < 2 || typeof value !== 'number') {
+    return null;
+  }
+  for (let i = 0; i < catalog.length; i++) {
+    for (let j = i + 1; j < catalog.length; j++) {
+      const comboValue = catalog[i].price + catalog[j].price;
+      if (comboValue === value) {
+        return [catalog[i], catalog[j]]
+      }
+    }
+  }
+  return null;
+}
+
+function optimizedCombinationFunction(catalog, value) {
+  if (!Array.isArray(catalog) || catalog.length < 2 || typeof value !== 'number') {
+    return null;
+  }
+  const seenPrices = new Map()
+  for (const item of catalog) {
+    const required = value - item.price;
+    if (seenPrices.has(required)) {
+      return [item, seenPrices.get(required)]
+    } else {
+      seenPrices.set(item.price, item)
+    }
+  }
+  return null
+}
+
+// For every city, return the product that appears most often in that city’s sales.
+function starProductByCity(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return {};
+  }
+  const productCounts = new Map();
+  for (const sale of sales) {
+    const city = (sale?.city || "").trim().toLowerCase();
+    const product = (sale?.product || "").trim();
+
+    if (!city || !product) {
+      continue;
+    }
+
+    if (!productCounts.has(city)) {
+      productCounts.set(city, new Map());
+    }
+
+    const cityProducts = productCounts.get(city);
+
+    if (cityProducts.has(product)) {
+      const currentCount = cityProducts.get(product);
+      cityProducts.set(product, currentCount + 1);
+    } else {
+      cityProducts.set(product, 1);
+    }
+  }
+  const finalResults = {}
+  for (const [city, cityProducts] of productCounts) {
+    let winner = null
+    let highestCount = 0
+    for (const [product, count] of cityProducts) {
+      if (count > highestCount) {
+        highestCount = count
+        winner = product
+      }
+    }
+    finalResults[city] = winner
+  }
+  return finalResults
+}
+
+// Return the first client, in the original sales order, who appears exactly once in the entire sales history.
+function firstSinglePurchaseClient(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return null
+  }
+  const clientCounts = new Map();
+  for (const sale of sales) {
+    const client = sale?.client;
+    if (!client) {
+      continue;
+    }
+    if (clientCounts.has(client)) {
+      const currentCount = clientCounts.get(client);
+      clientCounts.set(client, currentCount + 1);
+    } else {
+      clientCounts.set(client, 1);
+    }
+  }
+  for (const sale of sales) {
+    const client = sale?.client;
+    if (clientCounts.get(client) === 1) {
+      return client
+    }
+  }
+  return null
+}
+
 module.exports = {
   getSaleValue,
   firstSale,
@@ -415,5 +515,9 @@ module.exports = {
   cityTotalChain,
   cityTotalSinglePass,
   setRecurringClients,
-  mapRecurringClients
+  mapRecurringClients,
+  bruteForceCombinationFunction,
+  optimizedCombinationFunction,
+  starProductByCity,
+firstSinglePurchaseClient,
 };

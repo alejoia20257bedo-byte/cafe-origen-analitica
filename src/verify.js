@@ -9,12 +9,18 @@ const {
   recurringClients,
   cityTotalChain,
   setRecurringClients,
-  mapRecurringClients
+  mapRecurringClients,
+  bruteForceCombinationFunction,
+  optimizedCombinationFunction,
+  starProductByCity,
+  firstSinglePurchaseClient,
 } = require("./analytics");
 
 const {
   generateSales,
 } = require("./generator")
+
+const catalog = require("./catalog")
 
 // Helper to run and format each comparison
 function checkParity(label, loopResult, methodResult) {
@@ -123,3 +129,98 @@ const mapMatchesOriginal5000 = JSON.stringify(sortedMap5000) === originalText500
 // 5. Display whether Set and Map match the original
 console.log("5,000 sales - Set matches original:", setMatchesOriginal5000);
 console.log("5,000 sales - Map matches original:", mapMatchesOriginal5000);
+
+
+function formatCombination(result) {
+  if (result === null) {
+    return "null";
+  }
+
+  return result
+    .map((item) => `${item.product} ($${item.price.toLocaleString("es-CO")})`)
+    .join(" + ");
+}
+
+function hasValidCombination(result, value) {
+  if (result === null || result.length !== 2) {
+    return false;
+  }
+
+  const firstProduct = result[0];
+  const secondProduct = result[1];
+
+  return (
+    firstProduct !== secondProduct &&
+    firstProduct.price + secondProduct.price === value
+  );
+}
+
+function verifyGiftCombination(value) {
+  const bruteForceResult = bruteForceCombinationFunction(catalog, value);
+  const optimizedResult = optimizedCombinationFunction(catalog, value);
+
+  const bruteForceValid =
+    bruteForceResult === null
+      ? true
+      : hasValidCombination(bruteForceResult, value);
+
+  const optimizedValid =
+    optimizedResult === null
+      ? true
+      : hasValidCombination(optimizedResult, value);
+
+  console.log(`\nGIFT COMBINATION — $${value.toLocaleString("es-CO")}`);
+  console.log("Brute-force result:", formatCombination(bruteForceResult));
+  console.log("Optimized result:  ", formatCombination(optimizedResult));
+  console.log("Brute-force valid:", bruteForceValid);
+  console.log("Optimized valid:  ", optimizedValid);
+
+  if (bruteForceResult === null && optimizedResult === null) {
+    console.log("Both functions correctly returned null.");
+  }
+}
+
+verifyGiftCombination(87000);
+verifyGiftCombination(61000);
+verifyGiftCombination(50000);
+
+
+console.log("\nSTAR PRODUCT BY CITY — DAY 1 DATA");
+
+const expectedStarProducts = {
+  medellín: "Huila Origin 500 g",
+  bogotá: "Nariño Origin 250 g",
+  cali: "French press",
+  pereira: "Huila Origin 500 g"
+};
+
+const starProductsResult = starProductByCity(sales);
+
+const starProductsMatch =
+  JSON.stringify(starProductsResult) ===
+  JSON.stringify(expectedStarProducts);
+
+console.log("Result:", starProductsResult);
+console.log("Matches expected result:", starProductsMatch);
+
+const emptyStarProductsResult = starProductByCity([]);
+const emptyStarProductsMatch =
+  JSON.stringify(emptyStarProductsResult) === JSON.stringify({});
+
+console.log("Empty array result:", emptyStarProductsResult);
+console.log("Empty array is correct:", emptyStarProductsMatch);
+
+console.log("\nFIRST SINGLE-PURCHASE CLIENT — DAY 1 DATA");
+
+const firstSingleClientResult = firstSinglePurchaseClient(sales);
+const firstSingleClientMatch = firstSingleClientResult === "C04";
+
+console.log("Result:", firstSingleClientResult);
+console.log("Expected: C04");
+console.log("Matches expected result:", firstSingleClientMatch);
+
+const emptySingleClientResult = firstSinglePurchaseClient([]);
+const emptySingleClientMatch = emptySingleClientResult === null;
+
+console.log("Empty array result:", emptySingleClientResult);
+console.log("Empty array is correct:", emptySingleClientMatch);
