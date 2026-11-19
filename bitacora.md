@@ -583,3 +583,123 @@ Both optimized solutions processed 100,000 sales in less than one second:
 - Set: 12.548 ms
 - Map: 5.061 ms
 The optimization improves the recurring-clients report enough to meet the marketplace requirement
+
+# Mini Challenge — Sliding Window and Two Pointers
+
+## 1. Best Week of Sales
+
+### Problem
+
+The goal is to find the consecutive seven-day period with the highest total sales.
+
+The September daily sales data contains 30 values, measured in thousands of Colombian pesos. The window size is:
+
+```text
+k = 7 days
+The function returns:
+- maxTotal: the largest total of any seven consecutive days;
+- startDay: the human-readable day number where that best week begins.
+2. Brute-Force Approach
+The bestWeekBrute(days, k) function tries every possible starting day.
+
+For each starting day, it adds the next k daily values from zero. Then it moves one day forward and repeats the calculation.
+Complexity
+The brute-force complexity is:
+O(n × k)
+It checks approximately n possible windows and sums k days for every window.
+
+When k is always fixed at 7, this behaves similarly to O(n), but it still repeats work by recalculating almost the same seven values for every new window.
+3. Sliding-Window Optimization
+New concept: fixed-size sliding window
+A sliding window is a consecutive group of values with a fixed size.
+
+Instead of adding all seven values again for every week, the optimized function:
+1. Calculates the first seven-day window once.
+2. Moves the window one position to the right.
+3. Subtracts the day that leaves the window.
+4. Adds the day that enters the window.
+The update rule is:
+new total = previous total - leaving day + entering day
+First Three Window Positions
+Window	Days	Calculation	Total
+1	Days 1–7	320 + 410 + 280 + 390 + 510 + 620 + 700	3,230
+2	Days 2–8	3,230 - 320 + 300	3,210
+3	Days 3–9	3,210 - 410 + 290	3,090
+
+
+September Result
+Both implementations returned:
+{ maxTotal: 3670, startDay: 24 }
+Therefore, the best seven-day period starts on day 24 and has total sales of:
+$3,670,000 COP
+Sliding-Window Complexity
+Time: O(n)
+Extra memory: O(1)
+The first window takes k additions. Every later position takes one subtraction and one addition. The function stores only a few variables.
+4. Best-Week Verification and Timing
+Dataset	Brute-force result	Sliding-window result	Results match?
+September data	{ maxTotal: 3670, startDay: 24 }	{ maxTotal: 3670, startDay: 24 }	Yes
+100,000 random days	{ maxTotal: 6536, startDay: 3711 }	{ maxTotal: 6536, startDay: 3711 }	Yes
+
+
+Dataset	Brute force	Sliding window
+September data	0.039 ms	0.024 ms
+100,000 random days	1.665 ms	0.361 ms
+
+
+The optimized version returns the same result and avoids repeated additions.
+5. Closest Pair Within a Budget
+Problem
+The function closestPairWithinBudget(products, budget) must find two different products whose total is:
+- less than or equal to the budget;
+- as close as possible to that budget.
+If no two products fit within the budget, the function returns null.
+6. Two-Pointer Technique
+New concept: numeric sorting
+The products must first be sorted from lowest price to highest price.
+
+A numeric comparator is required because JavaScript’s default sort can treat numbers as text. The catalogue is sorted by product price before searching.
+New concept: two pointers
+After sorting:
+- left starts at the cheapest product.
+- right starts at the most expensive product.
+Rules:
+If the sum is greater than the budget:
+move the right pointer left to reduce the total.
+
+If the sum is less than or equal to the budget:
+save the pair if it is the best total so far,
+then move the left pointer right to try a larger total.
+The loop stops when both pointers meet. This guarantees the function always uses two different products.
+7. Pointer Trace for a $100,000 Budget
+Left product	Right product	Sum	Decision
+Filtros de papel x100 — 18,000	Molino manual — 120,000	138,000	Over budget: move right pointer left
+Filtros de papel x100 — 18,000	Prensa francesa — 95,000	113,000	Over budget: move right pointer left
+Filtros de papel x100 — 18,000	Origen Huila 1 kg — 79,000	97,000	Valid: save as best pair and move left pointer right
+Origen Nariño 250 g — 26,000	Origen Huila 1 kg — 79,000	105,000	Over budget: move right pointer left
+Origen Nariño 250 g — 26,000	Origen Sierra 500 g — 45,000	71,000	Valid, but lower than 97,000: move left pointer right
+Taza de cerámica — 35,000	Origen Sierra 500 g — 45,000	80,000	Valid, but lower than 97,000: move left pointer right
+Origen Huila 500 g — 42,000	Origen Sierra 500 g — 45,000	87,000	Valid, but lower than 97,000: pointers meet and search ends
+
+
+The best valid pair is:
+Filtros de papel x100 + Origen Huila 1 kg = $97,000
+8. Closest-Pair Tests
+Budget	Result	Valid?
+$100,000	Filtros de papel x100 + Origen Huila 1 kg = $97,000	Yes
+$140,000	Origen Sierra 500 g + Prensa francesa = $140,000	Yes
+$40,000	null	Yes, no pair fits within the budget
+
+
+9. Closest-Pair Complexity
+The two-pointer search after sorting is O(n).
+
+However, sorting the products costs:
+O(n log n)
+Therefore, the complete function has:
+Time: O(n log n)
+Extra memory: O(n) when a copied array is sorted
+Conclusion
+The sliding-window solution finds the best sales week in O(n) time by reusing the previous window total.
+
+The two-pointer solution finds the closest valid product pair efficiently after sorting the catalogue. Its total complexity is O(n log n) because sorting is required before the O(n) pointer search.

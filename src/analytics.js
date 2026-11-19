@@ -487,6 +487,91 @@ function firstSinglePurchaseClient(sales) {
   return null
 }
 
+function bestWeekBrute(days, k) {
+  if (!Array.isArray(days) || days.length === 0 || typeof k !== 'number' || k <= 0 || k > days.length) {
+    return null;
+  }
+  // Starting at -Infinity guarantees that even if every day lost money (negative numbers), the first window's total will still be greater than -Infinity and properly recorded.
+  let maxRevenue = -Infinity;
+  let maxStartDay = 0;
+  for (let i = 0; i <= days.length - k; i++) {
+    let currentRevenue = 0;
+    for (let j = 0; j < k; j++) {
+      const dayIndex = i + j;
+      currentRevenue += days[dayIndex];
+    }
+    if (currentRevenue > maxRevenue) {
+      maxRevenue = currentRevenue;
+      maxStartDay = i + 1;
+    }
+  }
+  return {
+    maxTotal: maxRevenue,
+    startDay: maxStartDay
+  };
+}
+
+function optimizedBestWeek(days, k) {
+  if (!Array.isArray(days) || days.length === 0 || typeof k !== 'number' || k <= 0 || k > days.length) {
+    return null;
+  }
+  let currentTotal = 0;
+  // 1. Build the first window (indices 0 to k - 1)
+  for (let i = 0; i < k; i++) {
+    currentTotal += days[i];
+  }
+  let maxRevenue = currentTotal;
+  let maxStartDay = 1;
+  // 2. Slide the window one day at a time from index k to the end
+  for (let dayEntering = k; dayEntering < days.length; dayEntering++) {
+    const dayLeaving = dayEntering - k;
+    currentTotal = currentTotal - days[dayLeaving] + days[dayEntering];
+    if (currentTotal > maxRevenue) {
+      maxRevenue = currentTotal;
+      maxStartDay = dayLeaving + 2; // The new window starts right after the day that left
+    }
+  }
+  return {
+    maxTotal: maxRevenue,
+    startDay: maxStartDay
+  };
+}
+
+function closestPairWithinBudget(products, budget) {
+  if (
+    !Array.isArray(products) ||
+    products.length < 2 ||
+    typeof budget !== "number" ||
+    budget <= 0
+  ) {
+    return null;
+  }
+  // puts cheaper products first.
+  const sortedProducts = [...products].sort((a, b) => a.price - b.price);
+  let left = 0;
+  let right = sortedProducts.length - 1;
+  let bestPair = null;
+  let bestTotal = 0;
+
+  // The two-pointer loop goes here.
+  while (left < right) {
+    const currentTotal = sortedProducts[left].price + sortedProducts[right].price;
+    if (currentTotal <= budget && currentTotal > bestTotal) {
+      bestTotal = currentTotal;
+      bestPair = [
+        sortedProducts[left],
+        sortedProducts[right]
+      ];
+    }
+    if (currentTotal < budget) {
+      left++;
+    } else {
+      right--;
+    }
+  }
+  return bestPair;
+}
+
 module.exports = {
   getSaleValue,
   firstSale,
@@ -519,5 +604,8 @@ module.exports = {
   bruteForceCombinationFunction,
   optimizedCombinationFunction,
   starProductByCity,
-firstSinglePurchaseClient,
+  firstSinglePurchaseClient,
+  bestWeekBrute,
+  optimizedBestWeek,
+  closestPairWithinBudget,
 };

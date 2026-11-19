@@ -14,6 +14,9 @@ const {
   optimizedCombinationFunction,
   starProductByCity,
   firstSinglePurchaseClient,
+  bestWeekBrute,
+  optimizedBestWeek,
+  closestPairWithinBudget,
 } = require("./analytics");
 
 const {
@@ -224,3 +227,105 @@ const emptySingleClientMatch = emptySingleClientResult === null;
 
 console.log("Empty array result:", emptySingleClientResult);
 console.log("Empty array is correct:", emptySingleClientMatch);
+
+// ------------------------------------------------------------
+// Mini Challenge: Best Week Verification
+// ------------------------------------------------------------
+
+const septemberDailySales = [
+  320, 410, 280, 390, 510, 620, 700, 300, 290, 450,
+  480, 530, 610, 680, 350, 330, 420, 470, 560, 640,
+  710, 380, 360, 440, 500, 590, 650, 720, 400, 370
+];
+
+function verifyBestWeek(label, days, k) {
+  console.log(`\nBEST WEEK TEST — ${label}`);
+
+  console.time(`${label} - Brute force`);
+  const bruteForceResult = bestWeekBrute(days, k);
+  console.timeEnd(`${label} - Brute force`);
+
+  console.time(`${label} - Sliding window`);
+  const optimizedResult = optimizedBestWeek(days, k);
+  console.timeEnd(`${label} - Sliding window`);
+
+  const resultsMatch =
+    bruteForceResult?.maxTotal === optimizedResult?.maxTotal &&
+    bruteForceResult?.startDay === optimizedResult?.startDay;
+
+  console.log("Brute-force result:", bruteForceResult);
+  console.log("Sliding-window result:", optimizedResult);
+  console.log("Results match:", resultsMatch);
+
+  if (!resultsMatch) {
+    throw new Error(`Best-week functions returned different results for ${label}.`);
+  }
+}
+
+verifyBestWeek("September data", septemberDailySales, 7);
+
+const randomDailySales = Array.from(
+  { length: 100000 },
+  () => Math.floor(Math.random() * 1000) + 1
+);
+
+verifyBestWeek("100,000 random days", randomDailySales, 7);
+
+ // ------------------------------------------------------------
+// Mini Challenge: Closest Pair Within Budget Verification
+// ------------------------------------------------------------
+
+function hasExpectedProducts(result, expectedProducts) {
+  if (result === null) {
+    return expectedProducts === null;
+  }
+
+  const resultProducts = result
+    .map((item) => item.product)
+    .sort();
+
+  const sortedExpectedProducts = [...expectedProducts].sort();
+
+  return (
+    JSON.stringify(resultProducts) ===
+    JSON.stringify(sortedExpectedProducts)
+  );
+}
+
+function verifyClosestPair(budget, expectedProducts, expectedTotal) {
+  const result = closestPairWithinBudget(catalog, budget);
+
+  const isNullWhenExpected = result === null && expectedProducts === null;
+
+  const isValidPair =
+    result !== null &&
+    result.length === 2 &&
+    result[0] !== result[1] &&
+    result[0].price + result[1].price <= budget &&
+    result[0].price + result[1].price === expectedTotal;
+
+  const hasCorrectProducts = hasExpectedProducts(result, expectedProducts);
+
+  console.log(`\nCLOSEST PAIR — Budget: $${budget.toLocaleString("es-CO")}`);
+  console.log("Result:", result);
+  console.log("Does not exceed budget:", result === null || isValidPair);
+  console.log("Correct products:", hasCorrectProducts);
+
+  if (!isNullWhenExpected && (!isValidPair || !hasCorrectProducts)) {
+    throw new Error(`Closest-pair test failed for budget ${budget}.`);
+  }
+}
+
+verifyClosestPair(
+  100000,
+  ["Filtros de papel x100", "Origen Huila 1 kg"],
+  97000
+);
+
+verifyClosestPair(
+  140000,
+  ["Origen Sierra 500 g", "Prensa francesa"],
+  140000
+);
+
+verifyClosestPair(40000, null, null);
