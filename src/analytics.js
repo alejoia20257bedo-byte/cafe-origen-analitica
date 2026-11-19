@@ -304,8 +304,49 @@ function recurringClients(sales) {
       }
     }
   }
-
   return repeats;
+}
+
+function setRecurringClients(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return [];
+  }
+  let seenCustomers = new Set()
+  let recurringCustomers = new Set()
+  for (const sale of sales) {
+    const cliente = (sale?.client || "")
+    if (!cliente) continue
+    if (seenCustomers.has(cliente)) {
+      recurringCustomers.add(cliente)
+    } else {
+      seenCustomers.add(cliente)
+    }
+  }
+  return Array.from(recurringCustomers)
+}
+
+function mapRecurringClients(sales) {
+  if (!Array.isArray(sales) || sales.length === 0) {
+    return [];
+  }
+  const purchaseCounts = new Map()
+  for (const sale of sales) {
+    const client = (sale?.client || "")
+    if (!client) continue
+    if (purchaseCounts.has(client)) {
+      const currentCount = purchaseCounts.get(client);
+      purchaseCounts.set(client, currentCount + 1);
+    } else {
+      purchaseCounts.set(client, 1);
+    }
+  }
+  let recurringCustomers = []
+  purchaseCounts.forEach((value, key) => {
+    if (value > 1) {
+      recurringCustomers.push(key)
+    }
+  })
+  return recurringCustomers
 }
 
 function cityTotalChain(sales, targetCity) {
@@ -372,5 +413,7 @@ module.exports = {
   // Algorithms and Pipeline variants
   recurringClients,
   cityTotalChain,
-  cityTotalSinglePass
+  cityTotalSinglePass,
+  setRecurringClients,
+  mapRecurringClients
 };

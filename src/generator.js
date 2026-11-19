@@ -31,7 +31,6 @@ function generateSales(n) {
             price: selectedItem.price
         });
     }
-
     return generatedSales;
 }
 

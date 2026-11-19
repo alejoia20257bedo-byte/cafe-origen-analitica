@@ -8,7 +8,13 @@ const {
   salesByCityM,
   recurringClients,
   cityTotalChain,
+  setRecurringClients,
+  mapRecurringClients
 } = require("./analytics");
+
+const {
+  generateSales,
+} = require("./generator")
 
 // Helper to run and format each comparison
 function checkParity(label, loopResult, methodResult) {
@@ -70,3 +76,50 @@ console.table(results);
 
 const result = recurringClients(sales);
 console.log(result);
+
+// --- Verification Section ---
+
+// 1. Call all three functions using the same sales data
+// (Replace `originalRecurringClients` and `setRecurringClients` with your exact function names)
+const originalResult = recurringClients(sales);
+const setResult = setRecurringClients(sales);
+const mapResult = mapRecurringClients(sales);
+
+// 2 & 3. Make a copy of each result with [...] and sort the copies
+const sortedOriginal = [...originalResult].sort();
+const sortedSet = [...setResult].sort();
+const sortedMap = [...mapResult].sort();
+
+// 4. Compare the sorted arrays using JSON.stringify
+const originalText = JSON.stringify(sortedOriginal);
+const setMatchesOriginal = JSON.stringify(sortedSet) === originalText;
+const mapMatchesOriginal = JSON.stringify(sortedMap) === originalText;
+
+// 5. Display whether Set and Map match the original
+console.log("Original:", sortedOriginal);
+console.log("Set matches original:", setMatchesOriginal);
+console.log("Map matches original:", mapMatchesOriginal);
+
+// --- 5,000 generated sales verification ---
+
+// 1. Create one dataset of 5,000 sales
+const generatedSales = generateSales(5000);
+
+// 2. Call all three functions using generatedSales
+const originalResult5000 = recurringClients(generatedSales);
+const setResult5000 = setRecurringClients(generatedSales);
+const mapResult5000 = mapRecurringClients(generatedSales);
+
+// 3. Make a copy of each result and sort the copies
+const sortedOriginal5000 = [...originalResult5000].sort();
+const sortedSet5000 = [...setResult5000].sort();
+const sortedMap5000 = [...mapResult5000].sort();
+
+// 4. Compare the sorted arrays
+const originalText5000 = JSON.stringify(sortedOriginal5000);
+const setMatchesOriginal5000 = JSON.stringify(sortedSet5000) === originalText5000;
+const mapMatchesOriginal5000 = JSON.stringify(sortedMap5000) === originalText5000;
+
+// 5. Display whether Set and Map match the original
+console.log("5,000 sales - Set matches original:", setMatchesOriginal5000);
+console.log("5,000 sales - Map matches original:", mapMatchesOriginal5000);

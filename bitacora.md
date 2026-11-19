@@ -483,3 +483,103 @@ Se compartió y socializó el documento maestro `RENDIMIENTO.md` con los miembro
 * **Ajuste Realizado:**
   * Se clarificó en `RENDIMIENTO.md` (Tabla Maestra y Sección 4.1) que la complejidad temporal de `recurringClients` posee un límite asintótico promedio de $O(n^2)$ debido a los bucles anidados $\frac{n(n-1)}{2}$, pero su límite superior en el peor caso (*worst-case scenario*) escala a **$O(n^3)$** debido a la búsqueda secuencial lineal interna que realiza `Array.prototype.includes()` sobre el arreglo dinámico `repeats`.
   * Se fortaleció la justificación del Plan de Optimización Conceptual (Sección 4.2), enfatizando cómo la adopción de `Set` o `Map` erradica simultáneamente ambos problemas: elimina el bucle anidado ($O(n) \to O(1)$ por iteración) y sustituye la búsqueda lineal de `.includes()` por un lookup en tabla hash en tiempo constante $O(1)$ (`Set.prototype.has()`).
+
+
+# Day 2 — Recurring Clients Optimization
+
+## 1. Understand
+
+### Input
+The input is an array of sales. Each sale is an object that may contain a `client` property.
+
+Example:
+
+```text
+{ id: 1, client: "C01", product: "Huila Origin 500 g" }
+
+Output
+The report must return an array containing each client who appears in two or more sales.
+Constraints
+- The input may be empty or invalid.
+- A sale may not contain a client.
+- A client can appear more than twice but should only appear once in the final result.
+- The marketplace requires reports with 100,000 sales to run in less than one second.
+- The order of clients can differ between implementations, so results must be sorted before comparing them.
+2. Examples and Edge Cases
+Sales clients	Expected recurring clients
+[]	[]
+["C01"]	[]
+["C01", "C02", "C03"]	[]
+["C01", "C02", "C01"]	["C01"]
+["C01", "C01", "C01"]	["C01"]
+["C01", "C02", "C01", "C02"]	["C01", "C02"]
+
+
+3. Brute-Force Solution
+The original function, recurringClients, uses two nested loops.
+
+For each sale, it compares that client with every later sale in the array. If the client appears again, it adds that client to the result.
+
+This creates repeated work. With a large number of sales, the function compares many pairs of sales.
+Complexity
+- Time complexity: O(n²)
+- Extra memory: O(r), where r is the number of recurring clients returned
+This solution is acceptable for small arrays, but it becomes too slow for large datasets.
+4. Optimization Idea
+Instead of repeatedly searching through the sales array, store customer information while reading each sale once.
+Set approach
+Use two Sets:
+- seenCustomers: stores clients already found.
+- recurringCustomers: stores clients that appear again.
+When a client appears for the first time, add them to seenCustomers. If the client is already in that Set, add them to recurringCustomers.
+Map approach
+Use a Map where:
+- key: client
+- value: number of purchases made by that client
+For every sale, increase that client's purchase count. After reading all sales, return the clients whose count is greater than one.
+
+Both Set and Map provide average constant-time lookup, O(1), with .has() and .get().
+5. Implementation
+Three versions were implemented:
+- recurringClients(sales): original nested-loop version.
+- setRecurringClients(sales): optimized version using two Sets.
+- mapRecurringClients(sales): optimized version using a Map to count purchases.
+The Set and Map versions read each sale once.
+Complexity of optimized versions
+Version	Time complexity	Extra memory
+Original nested loops	O(n²)	O(r)
+Set	O(n)	O(n)
+Map	O(n)	O(n)
+
+
+6. Testing and Verification
+The three versions were tested with:
+1. The Day 1 sample dataset.
+2. A generated dataset of 5,000 sales.
+The result arrays were copied and sorted before comparison because order may change between implementations.
+
+For the Day 1 dataset, the recurring clients were:
+["C01", "C02", "C03"]
+Verification results:
+Set matches original: true
+Map matches original: true
+5,000 sales - Set matches original: true
+5,000 sales - Map matches original: true
+Therefore, the Set and Map implementations return the same recurring clients as the original implementation.
+Performance Results
+Times were measured with console.time and console.timeEnd.
+Number of sales	Original version	Set version	Map version
+1,000	3.227 ms	0.306 ms	0.139 ms
+10,000	262.9 ms	1.202 ms	0.726 ms
+100,000	Not measured: O(n²) is not reasonable	12.548 ms	5.061 ms
+
+
+Conclusion: Time vs. Memory Trade-Off
+The optimized solutions use more memory because they store customer information in a Set or Map. Their extra memory cost is O(n).
+
+However, this memory cost is worthwhile because it removes repeated searches through the sales array. The original version becomes much slower as the number of sales grows, while the Set and Map versions grow approximately linearly.
+
+Both optimized solutions processed 100,000 sales in less than one second:
+- Set: 12.548 ms
+- Map: 5.061 ms
+The optimization improves the recurring-clients report enough to meet the marketplace requirement

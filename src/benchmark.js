@@ -6,6 +6,8 @@ const {
     getHighestSaleInstrumented,
     totalRevenuePerCityInstrumented,
     recurringClients,
+    setRecurringClients,
+    mapRecurringClients
 } = require("./analytics");
 
 function runBenchmarks() {
@@ -51,9 +53,36 @@ function runBenchmarks() {
 
 runBenchmarks();
 
-const sales = generateSales(16000);
-console.time("recurring-16000");
+const sales = generateSales(5000);
+console.time("recurring-5000");
 recurringClients(sales);
-console.timeEnd("recurring-16000");
+console.timeEnd("recurring-5000");
 
-// 1000 = recurring-1000: 3.482ms ; 2000 = recurring-2000: 11.906ms ; 4000 = recurring-4000: 43.022ms ; 8000 = recurring-8000: 163.49ms ; 16000 = recurring-16000: 732.957ms
+function benchmarkRecurringClients() {
+    const sizes = [1000, 10000, 100000];
+
+    for (const size of sizes) {
+        const dataset = generateSales(size);
+
+        console.log(`\nRECURRING CLIENTS — ${size.toLocaleString()} sales`);
+
+        // The original has nested loops, so skip it at 100,000 sales.
+        if (size <= 10000) {
+            console.time(`Original - ${size}`);
+            recurringClients(dataset);
+            console.timeEnd(`Original - ${size}`);
+        } else {
+            console.log(`Original - ${size}: skipped (not reasonable for O(n²))`);
+        }
+
+        console.time(`Set - ${size}`);
+        setRecurringClients(dataset);
+        console.timeEnd(`Set - ${size}`);
+
+        console.time(`Map - ${size}`);
+        mapRecurringClients(dataset);
+        console.timeEnd(`Map - ${size}`);
+    }
+}
+
+benchmarkRecurringClients();
