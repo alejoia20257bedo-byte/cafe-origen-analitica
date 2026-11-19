@@ -703,3 +703,48 @@ Conclusion
 The sliding-window solution finds the best sales week in O(n) time by reusing the previous window total.
 
 The two-pointer solution finds the closest valid product pair efficiently after sorting the catalogue. Its total complexity is O(n log n) because sorting is required before the O(n) pointer search.
+
+---
+
+# Week 1 Closing Summary — Analytics Engine v1.0
+
+## What was built across the 12 mini challenges
+
+1. **Repository and data:** created the sales data model and recorded edge cases.
+2. **Daily numbers:** built core revenue, units, maximum-sale, and average-ticket indicators.
+3. **Loops to methods:** added functional equivalents, groupings, rankings, and parity checks.
+4. **Analytics v0.1:** assembled the first console report.
+5. **Cost of reports:** added generated datasets, operation counters, and benchmark evidence.
+6. **Slow report diagnosis:** identified the nested recurring-client search as the bottleneck.
+7. **Time, memory, and pipelines:** compared chained transformations with a single-pass city total.
+8. **Analytics v0.2:** documented the performance diagnosis and optimization plan.
+9. **Recurring clients:** replaced nested scans with Set and Map implementations and verified parity.
+10. **Gift combos and frequencies:** added complement lookup, product stars by city, and the first single-purchase client.
+11. **Best streak and budget:** added a fixed-size sliding window and a sorted two-pointer search.
+12. **Analytics v1.0:** integrated all optimized analyses into one command-line product, benchmarked it, and documented how to run it.
+
+## Resolution strategy used throughout
+
+Every optimization followed the same six-stage method:
+
+1. **Understand:** identify inputs, outputs, constraints, and edge cases.
+2. **Examples:** work through small normal and boundary cases.
+3. **Brute force:** implement the direct solution first and classify its cost.
+4. **Optimize:** identify repeated work and choose an appropriate structure or pattern.
+5. **Implement:** preserve the required result shape and error handling.
+6. **Test:** compare sorted outputs or exact results, test boundaries, and measure realistic input sizes.
+
+## Final engineering decisions
+
+- A `Map` replaces repeated client scans for recurring-client and frequency problems.
+- A fixed-size sliding window reuses the previous week total rather than re-summing seven values.
+- Two pointers search a numerically sorted catalogue without trying every pair.
+- `src/report.js` selects Day 1 data by default or generated data with `node src/report.js <n>`.
+- The v1.0 report calls only non-quadratic analytics functions; performance evidence is recorded in `RENDIMIENTO.md`.
+
+## Delivery checks
+
+- `node src/verify.js` passed the functional parity and edge-case checks.
+- `node src/report.js` produced the Day 1 report.
+- `node src/report.js 100000` produced all report sections in under five seconds.
+- README, performance evidence, and this weekly close were updated for the v1.0 release.

@@ -21,9 +21,12 @@ function generateSales(n) {
         const city = cities[Math.floor(Math.random() * cities.length)];
         const quantity = Math.floor(Math.random() * 5) + 1; // 1 to 5 units
 
+        const dayOfMonth = (i % 30) + 1;
+        const date = `2026-09-${String(dayOfMonth).padStart(2, "0")}`;
+
         generatedSales.push({
             id: i + 1,
-            date: new Date().toISOString().slice(0, 10),
+            date,
             client,
             product: selectedItem.product,
             city,

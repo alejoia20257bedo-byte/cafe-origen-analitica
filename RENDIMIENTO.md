@@ -219,3 +219,41 @@ Total Complexity: 1 Linear Pass * O(1) Operations per Record ===> O(n) TOTAL TIM
 1. **Critical Technical Debt Remediation:** Refactor `recurringClients` using the single-pass dual-Set or Map pattern prior to ingesting annual multi-branch production datasets.
 2. **Intermediate Array Elimination:** Deprecate `cityTotalChain` across all service layers, standardizing on `cityTotalSinglePass` to eliminate Garbage Collection pressure.
 3. **Engine-Wide Paradigm:** Preserve single-pass accumulators ($O(1)$ auxiliary space) as the mandatory development pattern for all future analytical reports in Café Origen.
+
+---
+
+## 6. v1.0 Release Performance Evidence
+
+The release report uses `mapRecurringClients` rather than the legacy nested-loop `recurringClients` function. The measurements below were taken on the same generated dataset per row with Node.js/V8; report console rendering was excluded from the metric-building comparison so terminal I/O did not distort algorithm time.
+
+| Dataset | v0.1 legacy metric builder | v1.0 metric builder | Result |
+|---:|---:|---:|---|
+| 10,000 sales | 279.522 ms | 30.213 ms | v1.0 was about 9.3× faster |
+| 100,000 sales | Did not finish within a 30-second measurement limit | 57.565 ms | v1.0 completed; legacy recurrence is not practical |
+
+The full user-facing command also completed within the delivery target:
+
+```text
+node src/report.js 100000
+real 0.11 seconds
+```
+
+The legacy 100,000-sale run was deliberately stopped after 30 seconds because its `recurringClients` nested scan grows quadratically. It is recorded as a real timeout observation rather than an invented duration.
+
+### v1.0 Complexity Table
+
+| Function | Purpose | Time | Auxiliary Space | Reason |
+|---|---|---:|---:|---|
+| `getSaleValue` | Value one sale | O(1) | O(1) | Scalar validation and multiplication. |
+| `getTotalSales`, `getTotalUnits`, `getHighestSale`, `getAverageTicket` | Core indicators | O(n) | O(1) | One pass over sales. |
+| `totalRevenuePerCity`, `UnitsSoldPerProduct` | Grouped sales metrics | O(n) | O(u) | One pass and a dictionary keyed by city/product. |
+| `topProductsByRevenue` | Product revenue ranking | O(n + p log p) | O(p) | One aggregation pass, then sorts `p` products. |
+| `salesByDate` | Date subset | O(n) | O(n) | Filters the sales array. |
+| `mapRecurringClients` | Recurring customers | O(n) | O(u) | Map lookup/update is O(1) average per sale. |
+| `starProductByCity` | City product leader | O(n) | O(c × p) | Nested Maps count products per city, then scan counts. |
+| `firstSinglePurchaseClient` | First customer with one purchase | O(n) | O(u) | Count pass plus ordered lookup pass. |
+| `optimizedCombinationFunction` | Exact gift-card pair | O(n) | O(n) | Map of seen price complements. |
+| `optimizedBestWeek` | Best seven-day sales period | O(n) | O(1) | Fixed-size sliding window. |
+| `closestPairWithinBudget` | Closest pair under budget | O(n log n) | O(n) | Numeric sort dominates the O(n) two-pointer scan. |
+
+`u` is the number of unique keys, `p` the number of products, and `c` the number of cities. No function called by `src/report.js` is O(n²).

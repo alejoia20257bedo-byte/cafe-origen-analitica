@@ -1,30 +1,82 @@
-# Café Origen — Sales Analytics Engine (v0.1)
+# Café Origen Analytics Engine v1.0
 
-A modular Node.js command-line analytics engine built to process, audit, and summarize sales transactions for **Café Origen**. This release delivers an executive console report, automated parity tests comparing iterative loops against declarative array methods, and explicit edge-case handling for incomplete or unnormalized raw data.
+A dependency-free Node.js command-line product for exploring Café Origen sales, customer behaviour, product performance, gift-card recommendations, and weekly sales trends.
 
----
+## What it answers
 
-## Business Questions Answered
+- How much revenue, how many units, and what average ticket did we generate?
+- Which cities and products generate the most value?
+- Which customers purchased more than once?
+- What is the star product in each city?
+- Which two catalogue products make the best pair for an $87,000 gift card?
+- Which first customer purchased only once and should receive a return coupon?
+- What was the best seven-day sales period?
 
-Running the analytics engine answers five core operational questions for management:
+## Requirements
 
-1. **General Performance:** What is the total gross revenue (`$ 985.000`), total physical units dispatched (`21` units), single highest-value transaction, and average spend per valid order (`$ 89.545`)?
-2. **Geographic Distribution:** How much revenue was generated in each city (`Medellín`, `Bogotá`, `Cali`, and `Pereira`) after normalizing inconsistent casing and trailing spaces?
-3. **Product Volume:** How many units were sold for each individual coffee origin and brewing accessory?
-4. **Revenue Leaders:** Which are the top 3 highest-grossing products ranked in descending order without mutating the underlying dataset?
-5. **Daily Activity:** How did sales perform on a specific date (`YYYY-MM-DD`), including graceful handling for dates with zero recorded transactions?
+- [Node.js](https://nodejs.org/) 18 or later. No package installation is required.
 
----
+## Run the product
 
-## Project Structure
+Clone the repository and enter it:
+
+```bash
+git clone https://github.com/alejoia20257bedo-byte/cafe-origen-analitica.git
+cd cafe-origen-analitica
+```
+
+Run with the Day 1 sales sample:
+
+```bash
+node src/report.js
+```
+
+Run with a generated dataset of any positive size:
+
+```bash
+node src/report.js 100000
+```
+
+The report accepts only a positive whole number. For example, `node src/report.js 5000` generates 5,000 realistic September sales distributed across 30 dates.
+
+## Verify the analyses
+
+```bash
+node src/verify.js
+```
+
+The verification suite checks parity between original and optimized implementations, the gift-combo cases, city product-frequency results, the single-purchase client, the sliding-window result, and closest-pair budgets.
+
+## Project structure
 
 ```text
-cafe-origen-analitica/
+.
 ├── src/
-│   ├── data.js          # Raw sales dataset preserving original edge cases
-│   ├── analytics.js     # Pure analytical functions (loops, array methods, groupings, rankings)
-│   ├── explore.js       # Initial data inspection and edge-case boundary tests
-│   ├── verify.js        # Parity test suite comparing loop vs. array-method implementations
-│   └── report.js        # Executive console report formatted in Colombian Pesos (COP)
-├── bitacora.md          # Data dictionary, edge-case decisions, pseudocode, trace tables & debugging log
-└── README.md            # Project overview and execution guide
+│   ├── analytics.js   # Pure business calculations and optimized algorithms
+│   ├── catalog.js     # Gift-card product catalogue and prices
+│   ├── data.js        # Day 1 sales sample and edge cases
+│   ├── generator.js   # Deterministic-date generator for larger datasets
+│   ├── report.js      # v1.0 command-line product report
+│   ├── verify.js      # Functional verification suite
+│   └── benchmark.js   # Earlier algorithm-operation benchmarks
+├── RENDIMIENTO.md     # Complexity table and v0.1/v1.0 performance evidence
+├── bitacora.md        # Problem-solving notes, traces, and weekly close
+└── README.md          # This product guide
+```
+
+## Performance design
+
+The final report uses no quadratic-time function. Its recurrence analysis uses a `Map`, city product stars use nested `Map` frequency counters, and the best-week report uses a fixed-size sliding window. The performance evidence and complete complexity table are in [RENDIMIENTO.md](RENDIMIENTO.md).
+
+## Main report sections
+
+1. General summary
+2. Sales by city
+3. Units sold by product
+4. Top products by revenue
+5. Recurring clients
+6. Star product by city
+7. Suggested gift combo
+8. Return-coupon client
+9. Best seven-day sales period
+10. Daily performance check
